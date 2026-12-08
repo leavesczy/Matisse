@@ -5,34 +5,41 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 居中的 3×3 网格：格子 10dp，间距 4dp，整体 38dp -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M35,35h10v10H35z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M49,35h10v10H49z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M63,35h10v10H63z" />
+    <!--
+      Simple image glyph on solid brand blue.
+      Scaled slightly down from center so content occupies
+      a bit less of the adaptive icon canvas.
+    -->
 
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M35,49h10v10H35z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M49,49h10v10H49z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M63,49h10v10H63z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
 
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M35,63h10v10H35z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M49,63h10v10H49z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M63,63h10v10H63z" />
+        <!-- Photo plate -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,30
+                H72
+                A8,8 0 0 1 80,38
+                V70
+                A8,8 0 0 1 72,78
+                H36
+                A8,8 0 0 1 28,70
+                V38
+                A8,8 0 0 1 36,30
+                Z" />
+
+        <!-- Sun -->
+        <path
+            android:fillColor="#FF3B9AFF"
+            android:pathData="M66,44m-5,0a5,5 0,1 1,10,0a5,5 0,1 1,-10,0" />
+
+        <!-- Mountain -->
+        <path
+            android:fillColor="#FF3B9AFF"
+            android:pathData="M30,68L44,50L54,60L66,44L78,64L78,72L30,72Z" />
+    </group>
+
 </vector>
