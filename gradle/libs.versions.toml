@@ -7,23 +7,23 @@ android-compile-sdk = "37"
 android-compile-sdk-minor = "2"
 android-build-tools = "37.0.0"
 
-android-plugin = "9.5.1"
-kotlin-plugin = "2.4.21"
+android-plugin = "9.5.3"
+kotlin-plugin = "2.5.0"
 maven-publish-plugin = "0.37.0"
 
 androidx-junit = "1.3.0"
 androidx-espresso = "3.7.0"
 androidx-appcompat = "1.8.0"
 androidx-activity = "1.13.0"
-androidx-lifecycle = "2.11.0"
+androidx-lifecycle = "2.11.1"
 androidx-paging = "3.5.3"
-androidx-compose-bom = "2026.11.00"
+androidx-compose-bom = "2026.12.00"
 
 junit = "4.13.2"
 
-coil = "3.6.3"
-glide = "5.0.9"
-glide-compose = "1.0.0-beta10"
+coil = "3.7.0"
+glide = "5.0.10"
+glide-compose = "1.0.0-beta11"
 
 leavesczy-matisse = "3.0.0"
 
@@ -41,7 +41,7 @@ app-android-application = { id = "app.android.application" }
 app-android-library = { id = "app.android.library" }
 app-androidx-compose = { id = "app.androidx.compose" }
 app-kotlin-parcelize = { id = "app.kotlin.parcelize" }
-app-library-publish = { id = "app.library.publish" }
+app-android-publish = { id = "app.android.publish" }
 
 [libraries]
 android-gradle = { module = "com.android.tools.build:gradle", version.ref = "android-plugin" }
@@ -55,7 +55,7 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "androidx-paging" }
 
-androidx-compose-bom = { module = "androidx.compose:compose-bom-beta", version.ref = "androidx-compose-bom" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidx-compose-bom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-util = { module = "androidx.compose.ui:ui-util" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }

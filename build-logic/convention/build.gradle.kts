@@ -4,7 +4,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "github.leavesczy.matisse.buildlogic"
+group = "app.android.buildlogic"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_21
@@ -34,24 +34,23 @@ gradlePlugin {
     plugins {
         register("androidApplication") {
             id = libs.plugins.app.android.application.get().pluginId
-            implementationClass = "github.leavesczy.matisse.buildlogic.ApplicationConventionPlugin"
+            implementationClass = "app.android.buildlogic.ApplicationConventionPlugin"
         }
         register("androidLibrary") {
             id = libs.plugins.app.android.library.get().pluginId
-            implementationClass = "github.leavesczy.matisse.buildlogic.LibraryConventionPlugin"
+            implementationClass = "app.android.buildlogic.LibraryConventionPlugin"
         }
         register("androidxCompose") {
             id = libs.plugins.app.androidx.compose.get().pluginId
-            implementationClass = "github.leavesczy.matisse.buildlogic.ComposeConventionPlugin"
+            implementationClass = "app.android.buildlogic.ComposeConventionPlugin"
         }
         register("kotlinParcelize") {
             id = libs.plugins.app.kotlin.parcelize.get().pluginId
-            implementationClass = "github.leavesczy.matisse.buildlogic.ParcelizeConventionPlugin"
+            implementationClass = "app.android.buildlogic.ParcelizeConventionPlugin"
         }
-        register("libraryPublish") {
-            id = libs.plugins.app.library.publish.get().pluginId
-            implementationClass =
-                "github.leavesczy.matisse.buildlogic.AndroidLibraryPublishConventionPlugin"
+        register("androidPublish") {
+            id = libs.plugins.app.android.publish.get().pluginId
+            implementationClass = "app.android.buildlogic.PublishConventionPlugin"
         }
     }
 }

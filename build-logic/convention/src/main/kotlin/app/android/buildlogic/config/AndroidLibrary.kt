@@ -1,4 +1,4 @@
-package github.leavesczy.matisse.buildlogic.config
+package app.android.buildlogic.config
 
 import com.android.build.api.dsl.LibraryExtension
 import java.io.File

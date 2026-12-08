@@ -1,4 +1,4 @@
-package github.leavesczy.matisse.buildlogic.config
+package app.android.buildlogic.config
 
 import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters

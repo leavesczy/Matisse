@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.app.android.library)
     alias(libs.plugins.app.androidx.compose)
     alias(libs.plugins.app.kotlin.parcelize)
-    alias(libs.plugins.app.library.publish)
+    alias(libs.plugins.app.android.publish)
 }
 
 android {

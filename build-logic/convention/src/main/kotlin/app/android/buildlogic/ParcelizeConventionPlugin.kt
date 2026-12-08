@@ -1,4 +1,4 @@
-package github.leavesczy.matisse.buildlogic
+package app.android.buildlogic
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project

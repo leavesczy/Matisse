@@ -1,4 +1,4 @@
-package github.leavesczy.matisse.buildlogic.config
+package app.android.buildlogic.config
 
 import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.JavaVersion
@@ -27,13 +27,13 @@ internal fun Project.configureAndroidProject(commonExtension: CommonExtension) {
             checkDependencies = true
         }
         compileOptions.apply {
-            sourceCompatibility = JavaVersion.VERSION_11
-            targetCompatibility = JavaVersion.VERSION_11
+            sourceCompatibility = JavaVersion.VERSION_21
+            targetCompatibility = JavaVersion.VERSION_21
         }
     }
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
-            jvmTarget.value(JvmTarget.JVM_11)
+            jvmTarget.value(JvmTarget.JVM_21)
         }
     }
 }

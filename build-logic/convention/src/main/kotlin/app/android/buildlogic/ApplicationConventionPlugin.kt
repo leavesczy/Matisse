@@ -1,8 +1,8 @@
-package github.leavesczy.matisse.buildlogic
+package app.android.buildlogic
 
+import app.android.buildlogic.config.configureAndroidApplication
+import app.android.buildlogic.config.configureAndroidProject
 import com.android.build.api.dsl.ApplicationExtension
-import github.leavesczy.matisse.buildlogic.config.configureAndroidApplication
-import github.leavesczy.matisse.buildlogic.config.configureAndroidProject
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
