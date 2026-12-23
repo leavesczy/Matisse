@@ -37,11 +37,7 @@ internal fun MatisseCheckbox(
     onCheckedChange: () -> Unit
 ) {
     // 已选中项始终可点击，不读取上限状态，达到上限时只有未选中项的勾选框重组
-    val isEnabled = if (selectionState.isSelected) {
-        true
-    } else {
-        !isSelectionLimitReached()
-    }
+    val isEnabled = selectionState.isSelected || !isSelectionLimitReached()
     Box(modifier = modifier) {
         CheckboxCircle(
             modifier = Modifier

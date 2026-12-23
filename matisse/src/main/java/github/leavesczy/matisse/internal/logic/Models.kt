@@ -17,7 +17,7 @@ internal data class MatissePageViewState(
     val isSelectionLimitReached: () -> Boolean,
     val onBucketMenuOpen: () -> Unit,
     val onBucketClick: (bucketId: String) -> Unit,
-    /** [galleryIndex] 为拍照项与分页项拼接后的下标，与预览页共用同一套下标。 */
+    /** `galleryIndex` 为拍照项与分页项拼接后的下标，与预览页共用同一套下标。 */
     val onMediaClick: (galleryIndex: Int) -> Unit,
     val onToggleMediaSelection: (mediaItem: MatisseMediaItem) -> Unit
 ) {
