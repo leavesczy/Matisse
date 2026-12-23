@@ -3,6 +3,7 @@ package github.leavesczy.matisse
 import android.content.Context
 import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
@@ -48,6 +49,7 @@ import com.bumptech.glide.signature.ObjectKey
 import github.leavesczy.matisse.internal.logic.ImageEngineDecode
 import github.leavesczy.matisse.internal.logic.MediaStoreThumbnail
 import kotlinx.parcelize.Parcelize
+import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.lang.ref.WeakReference
 
@@ -63,8 +65,9 @@ import java.lang.ref.WeakReference
  *
  * [Thumbnail]：始终按 [MediaStoreThumbnail.MAX_DIMENSION] 解码，网格、相册封面与预览占位共用
  * 同一内存缓存条目，由 Compose 裁切到格子尺寸。Android 10 及以上的 MediaStore 媒体优先读取
- * 系统缩略图，并经由 Glide 的 Downsampler 解码以复用 BitmapPool；读取失败、低版本或 FileProvider
- * 等非 MediaStore Uri 时，回退为 Glide 内置的原图解码 / 视频抽帧。缩略图保留原始宽高比。
+ * 系统缩略图，并经由 Glide 的 Downsampler 解码以复用 BitmapPool；读取失败、长宽比极端导致
+ * 系统缩略图短边过小、低版本或 FileProvider 等非 MediaStore Uri 时，回退为 Glide 内置的原图
+ * 解码 / 视频抽帧。缩略图保留原始宽高比。
  *
  * [Preview]：非视频大图按容器宽度等比展示且支持纵向滚动，加载完成前先展示 [Thumbnail] 的内存缓存。
  * 解码目标的宽高最大限制为 [ImageEngineDecode.MAX_BITMAP_DIMENSION] 像素，超过限制会保持
@@ -147,14 +150,15 @@ class GlideImageEngine : ImageEngine {
  * 缩略图按 [MediaStoreThumbnail.MAX_DIMENSION] 解码以命中同一内存缓存；系统缩略图不写入磁盘缓存。
  */
 private fun RequestBuilder<Drawable>.applyThumbnailOptions(model: Any): RequestBuilder<Drawable> {
-    val builder = if (model is GlideMediaStoreThumbnail) {
-        downsample(DownsampleStrategy.AT_LEAST)
+    val builder = downsample(DownsampleStrategy.CENTER_OUTSIDE)
+    val configured = if (model is GlideMediaStoreThumbnail) {
+        builder
             .dontTransform()
             .diskCacheStrategy(DiskCacheStrategy.NONE)
     } else {
-        downsample(DownsampleStrategy.CENTER_OUTSIDE)
+        builder
     }
-    return builder.override(
+    return configured.override(
         MediaStoreThumbnail.MAX_DIMENSION,
         MediaStoreThumbnail.MAX_DIMENSION
     )
@@ -254,12 +258,12 @@ private class GlideMediaStoreThumbnail(
                 val registry = glide.registry
                 registry.prepend(
                     GlideMediaStoreThumbnail::class.java,
-                    MediaStoreThumbnail.ThumbnailStream::class.java,
+                    GlideThumbnailData::class.java,
                     ThumbnailLoaderFactory(context = applicationContext)
                 )
                 registry.prepend(
                     Registry.BUCKET_BITMAP,
-                    MediaStoreThumbnail.ThumbnailStream::class.java,
+                    GlideThumbnailData::class.java,
                     Bitmap::class.java,
                     ThumbnailDecoder(
                         downsampler = Downsampler(
@@ -296,17 +300,22 @@ private class GlideMediaStoreThumbnail(
 
 }
 
+private class GlideThumbnailData(
+    val bytes: ByteArray,
+    val rotationDegrees: Int
+)
+
 /** 仅在目标尺寸不超过系统缩略图尺寸时提供 LoadData，否则交给后续的原图加载器。 */
 private class ThumbnailLoader(
     private val context: Context
-) : ModelLoader<GlideMediaStoreThumbnail, MediaStoreThumbnail.ThumbnailStream> {
+) : ModelLoader<GlideMediaStoreThumbnail, GlideThumbnailData> {
 
     override fun buildLoadData(
         model: GlideMediaStoreThumbnail,
         width: Int,
         height: Int,
         options: Options
-    ): ModelLoader.LoadData<MediaStoreThumbnail.ThumbnailStream>? {
+    ): ModelLoader.LoadData<GlideThumbnailData>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return null
         }
@@ -329,11 +338,11 @@ private class ThumbnailLoader(
 
 private class ThumbnailLoaderFactory(
     private val context: Context
-) : ModelLoaderFactory<GlideMediaStoreThumbnail, MediaStoreThumbnail.ThumbnailStream> {
+) : ModelLoaderFactory<GlideMediaStoreThumbnail, GlideThumbnailData> {
 
     override fun build(
         multiFactory: MultiModelLoaderFactory
-    ): ModelLoader<GlideMediaStoreThumbnail, MediaStoreThumbnail.ThumbnailStream> {
+    ): ModelLoader<GlideMediaStoreThumbnail, GlideThumbnailData> {
         return ThumbnailLoader(context = context)
     }
 
@@ -344,48 +353,70 @@ private class ThumbnailLoaderFactory(
 private class ThumbnailFetcher(
     private val context: Context,
     private val model: GlideMediaStoreThumbnail
-) : DataFetcher<MediaStoreThumbnail.ThumbnailStream> {
+) : DataFetcher<GlideThumbnailData> {
 
     private val cancellationSignal = CancellationSignal()
 
-    private var thumbnailStream: MediaStoreThumbnail.ThumbnailStream? = null
-
     override fun loadData(
         priority: Priority,
-        callback: DataFetcher.DataCallback<in MediaStoreThumbnail.ThumbnailStream>
+        callback: DataFetcher.DataCallback<in GlideThumbnailData>
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             callback.onLoadFailed(UnsupportedOperationException("MediaStore thumbnail requires Android 10"))
             return
         }
-        val stream = try {
-            MediaStoreThumbnail.openStream(
+        val data = try {
+            val stream = MediaStoreThumbnail.openStream(
                 context = context,
                 thumbnailUri = model.thumbnailUri,
                 cancellationSignal = cancellationSignal
+            )
+            val bytes = try {
+                stream.fileDescriptor.createInputStream().use { inputStream ->
+                    inputStream.readBytes()
+                }
+            } finally {
+                try {
+                    stream.fileDescriptor.close()
+                } catch (_: Throwable) {
+                }
+            }
+            val bounds = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (!MediaStoreThumbnail.isDecodedThumbnailSharp(
+                    width = bounds.outWidth,
+                    height = bounds.outHeight
+                )
+            ) {
+                // 在 Fetcher 阶段失败，Glide 的 SourceGenerator 才会真正切换到 OriginalLoader
+                callback.onLoadFailed(
+                    IllegalStateException(
+                        "System thumbnail too narrow: ${bounds.outWidth}x${bounds.outHeight}"
+                    )
+                )
+                return
+            }
+            GlideThumbnailData(
+                bytes = bytes,
+                rotationDegrees = stream.rotationDegrees
             )
         } catch (exception: Exception) {
             callback.onLoadFailed(exception)
             return
         }
-        thumbnailStream = stream
-        callback.onDataReady(stream)
+        callback.onDataReady(data)
     }
 
-    override fun cleanup() {
-        try {
-            thumbnailStream?.fileDescriptor?.close()
-        } catch (_: Throwable) {
-        }
-        thumbnailStream = null
-    }
+    override fun cleanup() = Unit
 
     override fun cancel() {
         cancellationSignal.cancel()
     }
 
-    override fun getDataClass(): Class<MediaStoreThumbnail.ThumbnailStream> {
-        return MediaStoreThumbnail.ThumbnailStream::class.java
+    override fun getDataClass(): Class<GlideThumbnailData> {
+        return GlideThumbnailData::class.java
     }
 
     override fun getDataSource(): DataSource {
@@ -395,26 +426,30 @@ private class ThumbnailFetcher(
 }
 
 /**
- * 通过 Glide 的 [Downsampler] 解码系统缩略图，从而复用 [BitmapPool] 中的位图内存，并遵循请求的
- * DownsampleStrategy；随后按 extras 中的角度旋转。
+ * 通过 Glide 的 [Downsampler] 解码系统缩略图，从而复用 [BitmapPool] 中的位图内存；
+ * 固定使用 [DownsampleStrategy.AT_LEAST]，避免放大系统缩略图；随后按 extras 中的角度旋转。
  */
 private class ThumbnailDecoder(
     private val downsampler: Downsampler,
     private val bitmapPool: BitmapPool
-) : ResourceDecoder<MediaStoreThumbnail.ThumbnailStream, Bitmap> {
+) : ResourceDecoder<GlideThumbnailData, Bitmap> {
 
-    override fun handles(source: MediaStoreThumbnail.ThumbnailStream, options: Options): Boolean {
+    override fun handles(source: GlideThumbnailData, options: Options): Boolean {
         return true
     }
 
     override fun decode(
-        source: MediaStoreThumbnail.ThumbnailStream,
+        source: GlideThumbnailData,
         width: Int,
         height: Int,
         options: Options
     ): Resource<Bitmap>? {
-        val resource = source.fileDescriptor.createInputStream().use { inputStream ->
-            downsampler.decode(inputStream, width, height, options)
+        val decodeOptions = Options().apply {
+            putAll(options)
+            set(DownsampleStrategy.OPTION, DownsampleStrategy.AT_LEAST)
+        }
+        val resource = ByteArrayInputStream(source.bytes).use { inputStream ->
+            downsampler.decode(inputStream, width, height, decodeOptions)
         } ?: return null
         val decoded = resource.get()
         val rotated = TransformationUtils.rotateImage(

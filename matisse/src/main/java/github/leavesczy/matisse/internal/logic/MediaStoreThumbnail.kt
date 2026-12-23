@@ -13,6 +13,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import github.leavesczy.matisse.MediaResource
+import github.leavesczy.matisse.internal.logic.MediaStoreThumbnail.EXTREME_ASPECT_LONG_SIDE
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -32,6 +33,9 @@ internal object MediaStoreThumbnail {
 
     /** 使用系统缩略图的目标尺寸上限，同时作为请求系统缩略图时传入的尺寸。 */
     const val MAX_DIMENSION = 512
+
+    private const val MIN_SHARP_SHORT_SIDE = 200
+    private const val EXTREME_ASPECT_LONG_SIDE = 400
 
     private const val MEMORY_CACHE_KEY_PREFIX = "matisse#thumbnail#"
 
@@ -78,6 +82,19 @@ internal object MediaStoreThumbnail {
     /** 宽、高均不超过 [MAX_DIMENSION] 时走系统缩略图；≤0 视为未知尺寸，同样走系统缩略图。 */
     fun isSizeSupported(width: Int, height: Int): Boolean {
         return width <= MAX_DIMENSION && height <= MAX_DIMENSION
+    }
+
+    /**
+     * 系统缩略图按长边缩放；长图/宽图短边过小时铺满裁剪会发糊，需回退到按短边采样原图。
+     * 本身尺寸就很小的图（长边未达到 [EXTREME_ASPECT_LONG_SIDE]）不回退。
+     */
+    fun isDecodedThumbnailSharp(width: Int, height: Int): Boolean {
+        if (width <= 0 || height <= 0) {
+            return false
+        }
+        val shortSide = minOf(width, height)
+        val longSide = maxOf(width, height)
+        return !(shortSide < MIN_SHARP_SHORT_SIDE && longSide >= EXTREME_ASPECT_LONG_SIDE)
     }
 
     /** 网格、相册封面与预览占位共用的内存缓存 key，以原始 Uri 区分，不含格子尺寸。 */

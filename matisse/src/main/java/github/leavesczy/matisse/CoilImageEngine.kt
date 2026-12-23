@@ -64,9 +64,9 @@ import okio.source
  * [Thumbnail]：始终按 [MediaStoreThumbnail.MAX_DIMENSION] 解码，并以媒体 Uri 为内存缓存 key，
  * 网格、相册封面与预览占位共用同一张 Bitmap，由 Compose 裁切到格子尺寸。
  * Android 10 及以上的 MediaStore 媒体优先打开系统缩略图编码流，交给宿主 ImageLoader 的
- * Decoder 解码，并按 extras 中的方向旋转；读取失败、低版本或 FileProvider 等非 MediaStore
- * Uri 时，按同一目标尺寸解码原图或抽取视频帧。系统缩略图为静态图；回退解码时是否展示动图
- * 取决于宿主 ImageLoader 注册的 Decoder。
+ * Decoder 解码，并按 extras 中的方向旋转；读取失败、长宽比极端导致系统缩略图短边过小、
+ * 低版本或 FileProvider 等非 MediaStore Uri 时，按同一目标尺寸（短边对齐）解码原图或抽取视频帧。
+ * 系统缩略图为静态图；回退解码时是否展示动图取决于宿主 ImageLoader 注册的 Decoder。
  *
  * [Preview]：非视频大图按容器宽度等比展示且支持纵向滚动，加载完成前先展示 [Thumbnail] 的内存缓存。
  * 解码位图的宽高最大限制为 [ImageEngineDecode.MAX_BITMAP_DIMENSION] 像素，超过限制会保持
@@ -149,7 +149,7 @@ private fun rememberCoilThumbnailRequest(mediaResource: MediaResource): ImageReq
         ImageRequest.Builder(context = context)
             .memoryCacheKey(key = MediaStoreThumbnail.memoryCacheKey(mediaResource = mediaResource))
             .size(size = thumbnailSize)
-            .scale(scale = Scale.FIT)
+            .scale(scale = Scale.FILL)
             .precision(precision = Precision.INEXACT)
             .maxBitmapSize(
                 size = Size(
@@ -279,7 +279,7 @@ private class CoilMediaStoreThumbnailFetcher(
             MediaStoreThumbnail.isSizeSupported(width = targetWidth, height = targetHeight)
         ) {
             try {
-                return fetchSystemThumbnail()
+                fetchSystemThumbnail()?.let { return it }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Throwable) {
@@ -288,7 +288,7 @@ private class CoilMediaStoreThumbnailFetcher(
         return fetchOriginal()
     }
 
-    private suspend fun fetchSystemThumbnail(): ImageFetchResult {
+    private suspend fun fetchSystemThumbnail(): ImageFetchResult? {
         val thumbnail = MediaStoreThumbnail.openStream(
             context = options.context,
             thumbnailUri = data.thumbnailUri
@@ -311,6 +311,13 @@ private class CoilMediaStoreThumbnailFetcher(
                 ),
                 decodeOptions = options
             )
+            if (!MediaStoreThumbnail.isDecodedThumbnailSharp(
+                    width = decoded.image.width,
+                    height = decoded.image.height
+                )
+            ) {
+                return null
+            }
             return rotateImageFetchResult(
                 result = decoded,
                 rotationDegrees = thumbnail.rotationDegrees
@@ -401,10 +408,12 @@ private class CoilMediaStoreThumbnailFetcher(
             return result
         }
         var bitmap = result.image.toBitmap()
+        var copiedBitmap: Bitmap? = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             bitmap.config == Bitmap.Config.HARDWARE
         ) {
-            bitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return result
+            copiedBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return result
+            bitmap = copiedBitmap
         }
         val matrix = Matrix()
         matrix.postRotate(degrees.toFloat())
@@ -417,6 +426,9 @@ private class CoilMediaStoreThumbnailFetcher(
             matrix,
             true
         )
+        if (copiedBitmap != null && rotated !== copiedBitmap) {
+            copiedBitmap.recycle()
+        }
         return ImageFetchResult(
             image = rotated.asImage(),
             isSampled = result.isSampled,
