@@ -83,10 +83,27 @@ interface CaptureStrategy : Parcelable {
 
 }
 
-/** 相机返回后等待照片写入完成的轮询次数与间隔；超时后 Matisse 会删除该 Uri。 */
-private const val CAPTURE_LOAD_RETRY_TIMES = 20
+/** 相机返回后等待照片写入完成的渐进式轮询参数（前 1 秒每 100ms，后 4 秒每 200ms，共约 5 秒）；超时后 Matisse 会删除该 Uri。 */
+private const val CAPTURE_LOAD_FAST_RETRY_TIMES = 10
+private const val CAPTURE_LOAD_FAST_RETRY_INTERVAL_MILLIS = 100L
+private const val CAPTURE_LOAD_SLOW_RETRY_TIMES = 20
+private const val CAPTURE_LOAD_SLOW_RETRY_INTERVAL_MILLIS = 200L
 
-private const val CAPTURE_LOAD_RETRY_INTERVAL_MILLIS = 100L
+private suspend inline fun pollCapturedMedia(
+    load: () -> MediaResource?
+): MediaResource? {
+    val totalAttempts = CAPTURE_LOAD_FAST_RETRY_TIMES + CAPTURE_LOAD_SLOW_RETRY_TIMES
+    repeat(times = totalAttempts) { attempt ->
+        load()?.let { return it }
+        val delayMillis = if (attempt < CAPTURE_LOAD_FAST_RETRY_TIMES) {
+            CAPTURE_LOAD_FAST_RETRY_INTERVAL_MILLIS
+        } else {
+            CAPTURE_LOAD_SLOW_RETRY_INTERVAL_MILLIS
+        }
+        delay(timeMillis = delayMillis)
+    }
+    return null
+}
 
 /**
  * 使用 [FileProvider] 创建拍照 Uri 的策略。
@@ -97,7 +114,7 @@ private const val CAPTURE_LOAD_RETRY_INTERVAL_MILLIS = 100L
  * [Manifest.permission.WRITE_EXTERNAL_STORAGE]。
  * 当前内置实现使用 `.jpg` 文件名，并将返回结果的 MIME 类型固定标记为 `image/jpeg`。
  * 创建文件或生成 Uri 失败（例如 authority 或路径配置不匹配）时 [createCaptureUri] 返回 null。
- * 相机返回后在约 2 秒内轮询文件长度，大于 0 即视为有效；超时仍无内容则返回 null。
+ * 相机返回后在约 5 秒内轮询文件长度，大于 0 即视为有效；超时仍无内容则返回 null。
  *
  * 如果宿主在 Manifest 中声明了 [Manifest.permission.CAMERA]，Matisse 会在需要时申请该权限；
  * 未声明时则直接调用系统相机。
@@ -137,17 +154,17 @@ data class FileProviderCaptureStrategy(private val authority: String) : CaptureS
     }
 
     override suspend fun loadCapturedMedia(context: Context, captureUri: Uri): MediaResource? {
-        repeat(times = CAPTURE_LOAD_RETRY_TIMES) {
+        return pollCapturedMedia {
             val imageFile = resolveImageFile(context = context, imageUri = captureUri)
             if (imageFile != null && imageFile.length() > 0L) {
-                return MediaResource(
+                MediaResource(
                     uri = captureUri,
                     mimeType = CAPTURE_OUTPUT_MIME_TYPE
                 )
+            } else {
+                null
             }
-            delay(timeMillis = CAPTURE_LOAD_RETRY_INTERVAL_MILLIS)
         }
-        return null
     }
 
     override suspend fun deleteCaptureUri(context: Context, captureUri: Uri) {
@@ -194,7 +211,7 @@ data class FileProviderCaptureStrategy(private val authority: String) : CaptureS
  * Android 9 及以下，宿主必须在 Manifest 中声明 [Manifest.permission.WRITE_EXTERNAL_STORAGE]，
  * Matisse 会在拍照前申请该权限；Android 10 及以上无需该权限。
  * 当前内置实现使用 `.jpg` 文件名，创建 MediaStore 记录时声明 `image/jpeg`（不设置
- * `IS_PENDING`，以便系统相机可直接写入该 Uri）。相机返回后在约 2 秒内轮询查询该记录：Android 10
+ * `IS_PENDING`，以便系统相机可直接写入该 Uri）。相机返回后在约 5 秒内轮询查询该记录：Android 10
  * 及以上仅匹配非 pending，Android 11 及以上同时排除已移入回收站的记录，并校验文件内容非空；
  * 满足条件则沿用 [createCaptureUri] 的 Images Uri，并返回其 MIME 类型（通常仍为 `image/jpeg`），
  * 否则返回 null。
@@ -224,17 +241,17 @@ class MediaStoreCaptureStrategy : CaptureStrategy {
     }
 
     override suspend fun loadCapturedMedia(context: Context, captureUri: Uri): MediaResource? {
-        repeat(times = CAPTURE_LOAD_RETRY_TIMES) {
+        return pollCapturedMedia {
             val resource = MediaProvider.loadMediaInfo(context = context, uri = captureUri)
             if (resource != null && MediaProvider.hasContent(context = context, uri = captureUri)) {
-                return MediaResource(
+                MediaResource(
                     uri = captureUri,
                     mimeType = resource.mimeType
                 )
+            } else {
+                null
             }
-            delay(timeMillis = CAPTURE_LOAD_RETRY_INTERVAL_MILLIS)
         }
-        return null
     }
 
     override suspend fun deleteCaptureUri(context: Context, captureUri: Uri) {

@@ -69,7 +69,7 @@ internal class MatisseViewModel(
 
     private var mediaBucketsLoadJob: Job? = null
 
-    private val readMediaPermissionGrantedFlow = MutableStateFlow<Boolean?>(value = null)
+    private val readMediaAccessStateFlow = MutableStateFlow<ReadMediaAccessState?>(value = null)
 
     private var nextSyntheticCapturedMediaId = -1L
 
@@ -78,18 +78,18 @@ internal class MatisseViewModel(
     private var nextPreviewPagerKey = 0L
 
     val isReadMediaPermissionInitialized: Boolean
-        get() = readMediaPermissionGrantedFlow.value != null
+        get() = readMediaAccessStateFlow.value != null
 
     /** 列表页与预览页唯一的分页数据源；未获得读取权限前不查询 MediaStore。 */
     @OptIn(ExperimentalCoroutinesApi::class)
     val mediaPagingDataFlow: Flow<PagingData<MatisseMediaItem>> = combine(
         flow = selectedBucketIdFlow,
         flow2 = mediaReloadGenerationFlow,
-        flow3 = readMediaPermissionGrantedFlow
-    ) { bucketId, _, granted ->
-        bucketId to (granted == true)
-    }.flatMapLatest { (bucketId, granted) ->
-        if (!granted) {
+        flow3 = readMediaAccessStateFlow
+    ) { bucketId, _, accessState ->
+        bucketId to accessState
+    }.flatMapLatest { (bucketId, accessState) ->
+        if (accessState == null || accessState == ReadMediaAccessState.None) {
             return@flatMapLatest flowOf(value = PagingData.empty())
         }
         val queryBucketId = if (bucketId == defaultBucketId) {
@@ -163,8 +163,8 @@ internal class MatisseViewModel(
         return selectedMediaById.values.toList()
     }
 
-    fun onReadMediaPermissionResult(granted: Boolean) {
-        if (readMediaPermissionGrantedFlow.value == granted) {
+    fun onReadMediaPermissionResult(accessState: ReadMediaAccessState) {
+        if (readMediaAccessStateFlow.value == accessState) {
             return
         }
         cancelMediaBucketsLoad()
@@ -176,8 +176,8 @@ internal class MatisseViewModel(
         mediaBucketsLoaded = false
         selectedBucketIdFlow.value = defaultBucketId
         // 须在清空拍照项之后再更新权限，新分页源才不会沿用旧的 excludedMediaIds
-        readMediaPermissionGrantedFlow.value = granted
-        if (granted) {
+        readMediaAccessStateFlow.value = accessState
+        if (accessState != ReadMediaAccessState.None) {
             pageViewState = pageViewState.copy(
                 selectedBucket = defaultBucket,
                 mediaBuckets = emptyDefaultBuckets(),

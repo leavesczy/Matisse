@@ -261,7 +261,7 @@ private fun PreviewBottomBar(
     onConfirmClick: (currentItem: MatisseMediaItem?) -> Unit
 ) {
     val source = pageViewState.source
-    val currentResource by remember(key1 = source, key2 = galleryItems) {
+    val currentResource by remember(key1 = source, key2 = galleryItems, key3 = pagerState) {
         derivedStateOf {
             source.peekItem(galleryItems = galleryItems, index = pagerState.currentPage)
         }

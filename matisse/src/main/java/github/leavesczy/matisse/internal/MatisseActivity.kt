@@ -24,6 +24,7 @@ import github.leavesczy.matisse.MediaResource
 import github.leavesczy.matisse.R
 import github.leavesczy.matisse.internal.logic.MatisseMediaItem
 import github.leavesczy.matisse.internal.logic.MatisseViewModel
+import github.leavesczy.matisse.internal.logic.ReadMediaAccessState
 import github.leavesczy.matisse.internal.ui.MatissePage
 import github.leavesczy.matisse.internal.ui.MatissePreviewPage
 import github.leavesczy.matisse.internal.ui.MatisseTheme
@@ -57,7 +58,7 @@ internal class MatisseActivity : BaseCaptureActivity() {
             contract = ActivityResultContracts.RequestMultiplePermissions()
         ) {
             matisseViewModel.onReadMediaPermissionResult(
-                granted = hasFullReadMediaPermission() || hasPartialReadMediaPermission()
+                accessState = currentReadMediaAccessState()
             )
         }
 
@@ -106,6 +107,16 @@ internal class MatisseActivity : BaseCaptureActivity() {
         requestReadMediaPermission()
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (matisse != null && matisseViewModel.isReadMediaPermissionInitialized) {
+            // 从系统设置页改完权限返回时，同步刷新权限态与媒体列表
+            matisseViewModel.onReadMediaPermissionResult(
+                accessState = currentReadMediaAccessState()
+            )
+        }
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // uiMode 由本 Activity 自行处理，深浅色切换后需按新资源重设系统栏图标颜色
@@ -120,9 +131,17 @@ internal class MatisseActivity : BaseCaptureActivity() {
         }
         val permissions = buildReadMediaPermissions()
         if (hasFullReadMediaPermission()) {
-            matisseViewModel.onReadMediaPermissionResult(granted = true)
+            matisseViewModel.onReadMediaPermissionResult(accessState = ReadMediaAccessState.Full)
         } else {
             requestReadMediaPermissionLauncher.launch(input = permissions)
+        }
+    }
+
+    private fun currentReadMediaAccessState(): ReadMediaAccessState {
+        return when {
+            hasFullReadMediaPermission() -> ReadMediaAccessState.Full
+            hasPartialReadMediaPermission() -> ReadMediaAccessState.Partial
+            else -> ReadMediaAccessState.None
         }
     }
 

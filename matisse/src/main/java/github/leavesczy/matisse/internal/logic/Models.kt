@@ -133,6 +133,12 @@ internal data class MatissePreviewPageViewState(
     val onExitFinished: () -> Unit
 )
 
+internal enum class ReadMediaAccessState {
+    None,
+    Partial,
+    Full
+}
+
 /**
  * 列表页占位与网格是否可展示，由读取权限结果驱动，与相册是否为空无关。
  */
