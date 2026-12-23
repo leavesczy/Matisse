@@ -351,7 +351,8 @@ internal class MatisseViewModel(
             mediaResource = MediaResource(
                 uri = mediaInfo.uri,
                 mimeType = mediaInfo.mimeType
-            )
+            ),
+            duration = mediaInfo.duration
         )
     }
 

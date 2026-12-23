@@ -3,6 +3,7 @@ package github.leavesczy.matisse.internal.logic
 import androidx.compose.runtime.Stable
 import github.leavesczy.matisse.Matisse
 import github.leavesczy.matisse.MediaResource
+import java.util.Locale
 
 @Stable
 internal data class MatissePageViewState(
@@ -37,8 +38,32 @@ internal const val DEFAULT_BUCKET_ID = "&__matisseDefaultBucketId__&"
 @Stable
 internal data class MatisseMediaItem(
     val mediaId: Long,
-    val mediaResource: MediaResource
-)
+    val mediaResource: MediaResource,
+    val duration: Long = 0L
+) {
+
+    val durationFormatted: String? = if (mediaResource.isVideo) {
+        formatMediaDuration(durationMillis = duration)
+    } else {
+        null
+    }
+
+}
+
+internal fun formatMediaDuration(durationMillis: Long): String? {
+    if (durationMillis <= 0L) {
+        return null
+    }
+    val totalSeconds = durationMillis / 1000L
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (hours > 0L) {
+        String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(Locale.US, "%02d:%02d", minutes, seconds)
+    }
+}
 
 @Stable
 internal data class MatisseMediaSelectState(

@@ -32,7 +32,8 @@ internal object MediaProvider {
         val mediaId: Long,
         val bucketId: String,
         val bucketName: String,
-        val pageKey: MediaPageKey
+        val pageKey: MediaPageKey,
+        val duration: Long = 0L
     )
 
     /** 媒体在 [mediaRecencySortOrder] 中的排序位置，作为 keyset 分页的游标。 */
@@ -386,13 +387,15 @@ internal object MediaProvider {
         val bucketDisplayNameColumn = MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
         val dateAddedColumn = MediaStore.MediaColumns.DATE_ADDED
         val dateModifiedColumn = MediaStore.MediaColumns.DATE_MODIFIED
+        val durationColumn = MediaStore.Video.VideoColumns.DURATION
         val projection = arrayOf(
             idColumn,
             mimeTypeColumn,
             bucketIdColumn,
             bucketDisplayNameColumn,
             dateAddedColumn,
-            dateModifiedColumn
+            dateModifiedColumn,
+            durationColumn
         )
         val contentUri = MediaStore.Files.getContentUri("external")
         val mediaInfoList = mutableListOf<MediaInfo>()
@@ -412,6 +415,7 @@ internal object MediaProvider {
                 val bucketNameIndex = cursor.getColumnIndexOrThrow(bucketDisplayNameColumn)
                 val dateAddedIndex = cursor.getColumnIndexOrThrow(dateAddedColumn)
                 val dateModifiedIndex = cursor.getColumnIndexOrThrow(dateModifiedColumn)
+                val durationIndex = cursor.getColumnIndex(durationColumn)
                 while (cursor.moveToNext()) {
                     try {
                         val id = cursor.getLong(idIndex)
@@ -421,13 +425,19 @@ internal object MediaProvider {
                             a = cursor.getLong(dateAddedIndex),
                             b = cursor.getLong(dateModifiedIndex)
                         )
+                        val duration = if (durationIndex >= 0) {
+                            cursor.getLong(durationIndex).coerceAtLeast(minimumValue = 0L)
+                        } else {
+                            0L
+                        }
                         val mediaInfo = MediaInfo(
                             uri = uri,
                             mimeType = cursor.getString(mimeTypeIndex).orEmpty(),
                             mediaId = id,
                             bucketId = cursor.getString(bucketIdIndex).orEmpty(),
                             bucketName = cursor.getString(bucketNameIndex).orEmpty(),
-                            pageKey = MediaPageKey(recency = recency, mediaId = id)
+                            pageKey = MediaPageKey(recency = recency, mediaId = id),
+                            duration = duration
                         )
                         mediaInfoList.add(element = mediaInfo)
                     } catch (throwable: Throwable) {

@@ -25,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -39,8 +40,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import github.leavesczy.matisse.ImageEngine
 import github.leavesczy.matisse.MediaResource
@@ -263,7 +266,7 @@ private fun MediaListItem(
         MediaItemReturnOnTap(
             modifier = Modifier
                 .matisseAnimateItem(lazyGridItemScope = lazyGridItemScope),
-            mediaResource = mediaItem.mediaResource,
+            mediaItem = mediaItem,
             imageEngine = pageViewState.matisse.imageEngine,
             onMediaClick = onReturnOnTapMediaClick
         )
@@ -334,6 +337,15 @@ private fun MediaItem(
                 modifier = Modifier
                     .fillMaxSize(fraction = 0.24f)
             )
+            val durationFormatted = mediaItem.durationFormatted
+            if (!durationFormatted.isNullOrBlank()) {
+                MatisseVideoDurationBadge(
+                    modifier = Modifier
+                        .align(alignment = Alignment.BottomEnd)
+                        .padding(all = 4.dp),
+                    duration = durationFormatted
+                )
+            }
         }
         MediaItemSelectionOverlay(
             mediaId = mediaItem.mediaId,
@@ -405,7 +417,7 @@ private fun MediaItemScrim(
 @Composable
 private fun MediaItemReturnOnTap(
     modifier: Modifier,
-    mediaResource: MediaResource,
+    mediaItem: MatisseMediaItem,
     imageEngine: ImageEngine,
     onMediaClick: (mediaResource: MediaResource) -> Unit
 ) {
@@ -413,18 +425,45 @@ private fun MediaItemReturnOnTap(
         modifier = modifier
             .aspectRatio(ratio = 1f)
             .clickable {
-                onMediaClick(mediaResource)
+                onMediaClick(mediaItem.mediaResource)
             },
         contentAlignment = Alignment.Center
     ) {
-        imageEngine.Thumbnail(mediaResource = mediaResource)
-        if (mediaResource.isVideo) {
+        imageEngine.Thumbnail(mediaResource = mediaItem.mediaResource)
+        if (mediaItem.mediaResource.isVideo) {
             MatisseVideoIcon(
                 modifier = Modifier
                     .fillMaxSize(fraction = 0.24f)
             )
+            val durationFormatted = mediaItem.durationFormatted
+            if (!durationFormatted.isNullOrBlank()) {
+                MatisseVideoDurationBadge(
+                    modifier = Modifier
+                        .align(alignment = Alignment.BottomEnd)
+                        .padding(all = 4.dp),
+                    duration = durationFormatted
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun MatisseVideoDurationBadge(
+    modifier: Modifier,
+    duration: String
+) {
+    Text(
+        modifier = modifier
+            .clip(shape = RoundedCornerShape(size = 4.dp))
+            .background(color = colorResource(id = R.color.matisse_media_video_duration_background_color))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+        text = duration,
+        maxLines = 1,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Normal,
+        color = colorResource(id = R.color.matisse_media_video_duration_text_color)
+    )
 }
 
 @Composable
