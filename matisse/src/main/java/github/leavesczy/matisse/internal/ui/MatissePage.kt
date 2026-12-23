@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -333,19 +332,7 @@ private fun MediaItem(
     ) {
         imageEngine.Thumbnail(mediaResource = mediaItem.mediaResource)
         if (mediaItem.mediaResource.isVideo) {
-            MatisseVideoIcon(
-                modifier = Modifier
-                    .fillMaxSize(fraction = 0.24f)
-            )
-            val durationFormatted = mediaItem.durationFormatted
-            if (!durationFormatted.isNullOrBlank()) {
-                MatisseVideoDurationBadge(
-                    modifier = Modifier
-                        .align(alignment = Alignment.BottomEnd)
-                        .padding(all = 4.dp),
-                    duration = durationFormatted
-                )
-            }
+            MatisseVideoOverlay(mediaItem = mediaItem)
         }
         MediaItemSelectionOverlay(
             mediaId = mediaItem.mediaId,
@@ -431,20 +418,25 @@ private fun MediaItemReturnOnTap(
     ) {
         imageEngine.Thumbnail(mediaResource = mediaItem.mediaResource)
         if (mediaItem.mediaResource.isVideo) {
-            MatisseVideoIcon(
-                modifier = Modifier
-                    .fillMaxSize(fraction = 0.24f)
-            )
-            val durationFormatted = mediaItem.durationFormatted
-            if (!durationFormatted.isNullOrBlank()) {
-                MatisseVideoDurationBadge(
-                    modifier = Modifier
-                        .align(alignment = Alignment.BottomEnd)
-                        .padding(all = 4.dp),
-                    duration = durationFormatted
-                )
-            }
+            MatisseVideoOverlay(mediaItem = mediaItem)
         }
+    }
+}
+
+@Composable
+private fun BoxScope.MatisseVideoOverlay(mediaItem: MatisseMediaItem) {
+    MatisseVideoIcon(
+        modifier = Modifier
+            .fillMaxSize(fraction = 0.24f)
+    )
+    val durationFormatted = mediaItem.durationFormatted
+    if (!durationFormatted.isNullOrBlank()) {
+        MatisseVideoDurationBadge(
+            modifier = Modifier
+                .align(alignment = Alignment.BottomEnd)
+                .padding(all = 4.dp),
+            duration = durationFormatted
+        )
     }
 }
 
@@ -461,6 +453,7 @@ private fun MatisseVideoDurationBadge(
         text = duration,
         maxLines = 1,
         fontSize = 11.sp,
+        lineHeight = 13.sp,
         fontWeight = FontWeight.Normal,
         color = colorResource(id = R.color.matisse_media_video_duration_text_color)
     )
@@ -470,14 +463,13 @@ private fun MatisseVideoDurationBadge(
 internal fun MatisseVideoIcon(modifier: Modifier) {
     Box(
         modifier = modifier
-            .shadow(elevation = 1.dp, shape = CircleShape)
             .clip(shape = CircleShape)
             .background(color = colorResource(id = R.color.matisse_media_video_icon_background_color)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             modifier = Modifier
-                .fillMaxSize(fraction = 0.62f),
+                .fillMaxSize(fraction = 0.56f),
             painter = painterResource(id = R.drawable.ic_matisse_play_arrow),
             tint = colorResource(id = R.color.matisse_media_video_icon_color),
             contentDescription = null

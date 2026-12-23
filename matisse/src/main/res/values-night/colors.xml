@@ -13,8 +13,8 @@
     <color name="matisse_media_item_background_color">#FF334764</color>
     <color name="matisse_media_item_scrim_unselected_color">#0D000000</color>
     <color name="matisse_media_item_scrim_selected_color">#80000000</color>
-    <color name="matisse_media_video_icon_background_color">#F7FFFFFF</color>
-    <color name="matisse_media_video_icon_color">#FF0E1524</color>
+    <color name="matisse_media_video_icon_background_color">#73000000</color>
+    <color name="matisse_media_video_icon_color">#FFFFFFFF</color>
     <color name="matisse_media_video_duration_background_color">#99000000</color>
     <color name="matisse_media_video_duration_text_color">#FFFFFFFF</color>
 
@@ -43,6 +43,11 @@
     <color name="matisse_preview_page_bottom_bar_background_color">#E6121A2A</color>
     <color name="matisse_preview_page_confirm_text_color">#FF70B8FF</color>
     <color name="matisse_preview_page_confirm_text_disabled_color">#6670B8FF</color>
+    <color name="matisse_preview_video_controls_scrim_color">#8C000000</color>
+    <color name="matisse_preview_video_time_text_color">#FFFFFFFF</color>
+    <color name="matisse_preview_video_slider_thumb_color">#FFFFFFFF</color>
+    <color name="matisse_preview_video_slider_active_track_color">#FF4AA3FF</color>
+    <color name="matisse_preview_video_slider_inactive_track_color">#4DFFFFFF</color>
 
     <!-- 勾选框 -->
     <color name="matisse_checkbox_circle_stroke_color">#F7FFFFFF</color>

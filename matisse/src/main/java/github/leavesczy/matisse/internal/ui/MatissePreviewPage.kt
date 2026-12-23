@@ -244,7 +244,7 @@ private fun PreviewMediaPage(
                                 isVideoPlaying = true
                             }
                             .padding(all = 10.dp)
-                            .size(size = 50.dp)
+                            .size(size = 54.dp)
                     )
                 }
             }
