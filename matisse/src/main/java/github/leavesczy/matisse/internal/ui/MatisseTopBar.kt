@@ -1,9 +1,18 @@
 package github.leavesczy.matisse.internal.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,27 +21,26 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,7 +48,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.leavesczy.matisse.ImageEngine
@@ -53,15 +60,9 @@ internal fun MatisseTopBar(
     modifier: Modifier,
     selectedBucketId: String,
     selectedBucketName: String,
-    mediaBuckets: List<MatisseBucketListItem>,
-    isMediaBucketsLoading: Boolean,
-    onBucketMenuOpen: () -> Unit,
-    onBucketClick: (bucketId: String) -> Unit,
-    imageEngine: ImageEngine
+    bucketMenuExpanded: Boolean,
+    onToggleBucketMenu: () -> Unit
 ) {
-    var menuExpanded by remember {
-        mutableStateOf(value = false)
-    }
     Column(
         modifier = modifier
             .fillMaxWidth(),
@@ -75,24 +76,8 @@ internal fun MatisseTopBar(
                 bucketId = selectedBucketId,
                 bucketName = selectedBucketName
             ),
-            onOpenBucketMenu = {
-                onBucketMenuOpen()
-                menuExpanded = true
-            }
-        )
-        BucketDropdownMenu(
-            modifier = Modifier,
-            expanded = menuExpanded,
-            mediaBuckets = mediaBuckets,
-            isMediaBucketsLoading = isMediaBucketsLoading,
-            imageEngine = imageEngine,
-            onBucketClick = {
-                menuExpanded = false
-                onBucketClick(it.bucketId)
-            },
-            onDismissRequest = {
-                menuExpanded = false
-            }
+            bucketMenuExpanded = bucketMenuExpanded,
+            onToggleBucketMenu = onToggleBucketMenu
         )
     }
 }
@@ -111,8 +96,13 @@ private fun StatusBar(modifier: Modifier) {
 private fun MatisseTopBarContent(
     modifier: Modifier,
     title: String,
-    onOpenBucketMenu: () -> Unit
+    bucketMenuExpanded: Boolean,
+    onToggleBucketMenu: () -> Unit
 ) {
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (bucketMenuExpanded) 180f else 0f,
+        label = "BucketArrowRotation"
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -134,122 +124,192 @@ private fun MatisseTopBarContent(
             tint = colorResource(id = R.color.matisse_top_bar_icon_color),
             contentDescription = null
         )
-        Text(
+        Row(
             modifier = Modifier
                 .weight(weight = 1f, fill = false)
-                .clickableNoRipple(onClick = onOpenBucketMenu),
-            text = title,
-            fontSize = 20.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Start,
-            fontStyle = FontStyle.Normal,
-            fontWeight = FontWeight.Normal,
-            color = colorResource(id = R.color.matisse_top_bar_text_color)
-        )
-        Icon(
-            modifier = Modifier
-                .clickableNoRipple(onClick = onOpenBucketMenu)
-                .padding(start = 14.dp)
-                .size(size = 32.dp),
-            painter = painterResource(id = R.drawable.ic_matisse_arrow_drop_down),
-            tint = colorResource(id = R.color.matisse_top_bar_icon_color),
-            contentDescription = null
-        )
+                .padding(end = 16.dp)
+                .clickableNoRipple(onClick = onToggleBucketMenu),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier
+                    .weight(weight = 1f, fill = false),
+                text = title,
+                fontSize = 20.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
+                fontStyle = FontStyle.Normal,
+                fontWeight = FontWeight.Normal,
+                color = colorResource(id = R.color.matisse_top_bar_text_color)
+            )
+            Icon(
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(size = 32.dp)
+                    .graphicsLayer {
+                        rotationZ = arrowRotation
+                    },
+                painter = painterResource(id = R.drawable.ic_matisse_arrow_drop_down),
+                tint = colorResource(id = R.color.matisse_top_bar_icon_color),
+                contentDescription = null
+            )
+        }
     }
 }
 
 @Composable
-private fun BucketDropdownMenu(
+internal fun MatisseBucketPanel(
     modifier: Modifier,
     expanded: Boolean,
+    selectedBucketId: String,
     mediaBuckets: List<MatisseBucketListItem>,
     isMediaBucketsLoading: Boolean,
     imageEngine: ImageEngine,
-    onBucketClick: (bucket: MatisseBucketListItem) -> Unit,
+    onBucketClick: (bucketId: String) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    DropdownMenu(
-        modifier = modifier,
-        containerColor = colorResource(id = R.color.matisse_dropdown_menu_background_color),
-        expanded = expanded,
-        offset = DpOffset(x = 20.dp, y = (-10).dp),
-        onDismissRequest = onDismissRequest
+    BackHandler(
+        enabled = expanded,
+        onBack = onDismissRequest
+    )
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
     ) {
-        if (isMediaBucketsLoading && mediaBuckets.size <= 1) {
+        val panelMaxHeight = maxHeight * 0.72f
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
             Box(
                 modifier = Modifier
-                    .width(width = 220.dp)
-                    .padding(vertical = 20.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .background(color = Color.Black.copy(alpha = 0.45f))
+                    .clickableNoRipple(onClick = onDismissRequest)
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = panelMaxHeight),
+                shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                color = colorResource(id = R.color.matisse_dropdown_menu_background_color),
+                shadowElevation = 6.dp
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(size = 28.dp),
-                    strokeWidth = 2.dp,
-                    color = colorResource(id = R.color.matisse_loading_indicator_color),
-                    trackColor = Color.Transparent,
-                    strokeCap = ProgressIndicatorDefaults.CircularIndeterminateStrokeCap
-                )
-            }
-        } else {
-            for (bucket in mediaBuckets) {
-                DropdownMenuItem(
-                    modifier = Modifier,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    text = {
-                        Row(
-                            modifier = Modifier,
-                            horizontalArrangement = Arrangement.spacedBy(
-                                space = 10.dp,
-                                alignment = Alignment.Start
-                            ),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(size = 52.dp)
-                                    .clip(shape = RoundedCornerShape(size = 4.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                val coverMedia = bucket.coverMedia
-                                if (coverMedia == null) {
-                                    Spacer(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(color = colorResource(id = R.color.matisse_media_item_background_color))
-                                    )
-                                } else {
-                                    imageEngine.Thumbnail(mediaResource = coverMedia)
-                                }
+                if (isMediaBucketsLoading && mediaBuckets.size <= 1) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .size(size = 28.dp),
+                            strokeWidth = 2.dp,
+                            color = colorResource(id = R.color.matisse_loading_indicator_color),
+                            trackColor = Color.Transparent,
+                            strokeCap = ProgressIndicatorDefaults.CircularIndeterminateStrokeCap
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 6.dp)
+                    ) {
+                        items(
+                            items = mediaBuckets,
+                            key = {
+                                it.bucketId
                             }
-                            Text(
-                                modifier = Modifier
-                                    .weight(weight = 1f, fill = false),
-                                text = stringResource(
-                                    id = R.string.matisse_bucket_name_with_count,
-                                    formatArgs = arrayOf<Any>(
-                                        matisseBucketDisplayName(
-                                            bucketId = bucket.bucketId,
-                                            bucketName = bucket.bucketName
-                                        ),
-                                        bucket.itemCount
-                                    )
-                                ),
-                                fontSize = 15.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.MiddleEllipsis,
-                                fontStyle = FontStyle.Normal,
-                                fontWeight = FontWeight.Normal,
-                                color = colorResource(id = R.color.matisse_dropdown_menu_text_color)
+                        ) { bucket ->
+                            BucketListItem(
+                                bucket = bucket,
+                                isSelected = bucket.bucketId == selectedBucketId,
+                                imageEngine = imageEngine,
+                                onClick = {
+                                    onBucketClick(bucket.bucketId)
+                                }
                             )
                         }
-                    },
-                    onClick = {
-                        onBucketClick(bucket)
                     }
-                )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun BucketListItem(
+    bucket: MatisseBucketListItem,
+    isSelected: Boolean,
+    imageEngine: ImageEngine,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(
+            space = 12.dp,
+            alignment = Alignment.Start
+        ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size = 52.dp)
+                .clip(shape = RoundedCornerShape(size = 4.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            val coverMedia = bucket.coverMedia
+            if (coverMedia == null) {
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(color = colorResource(id = R.color.matisse_media_item_background_color))
+                )
+            } else {
+                imageEngine.Thumbnail(mediaResource = coverMedia)
+            }
+        }
+        Text(
+            modifier = Modifier
+                .weight(weight = 1f),
+            text = stringResource(
+                id = R.string.matisse_bucket_name_with_count,
+                formatArgs = arrayOf<Any>(
+                    matisseBucketDisplayName(
+                        bucketId = bucket.bucketId,
+                        bucketName = bucket.bucketName
+                    ),
+                    bucket.itemCount
+                )
+            ),
+            fontSize = 15.sp,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            fontStyle = FontStyle.Normal,
+            fontWeight = FontWeight.Normal,
+            color = colorResource(id = R.color.matisse_dropdown_menu_text_color)
+        )
+        if (isSelected) {
+            Icon(
+                modifier = Modifier
+                    .size(size = 20.dp),
+                painter = painterResource(id = R.drawable.ic_matisse_check),
+                tint = colorResource(id = R.color.matisse_loading_indicator_color),
+                contentDescription = null
+            )
         }
     }
 }

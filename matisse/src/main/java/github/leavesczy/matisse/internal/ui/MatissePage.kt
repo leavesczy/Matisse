@@ -28,7 +28,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +60,9 @@ internal fun MatissePage(
     onConfirmClick: () -> Unit,
     onReturnOnTapMediaClick: (mediaResource: MediaResource) -> Unit
 ) {
+    var bucketMenuExpanded by remember {
+        mutableStateOf(value = false)
+    }
     Scaffold(
         modifier = Modifier
             .fillMaxSize(),
@@ -66,11 +72,13 @@ internal fun MatissePage(
                 modifier = Modifier,
                 selectedBucketId = pageViewState.selectedBucket.bucketId,
                 selectedBucketName = pageViewState.selectedBucket.bucketName,
-                mediaBuckets = pageViewState.mediaBuckets,
-                isMediaBucketsLoading = pageViewState.isMediaBucketsLoading,
-                onBucketMenuOpen = pageViewState.onBucketMenuOpen,
-                onBucketClick = pageViewState.onBucketClick,
-                imageEngine = pageViewState.matisse.imageEngine
+                bucketMenuExpanded = bucketMenuExpanded,
+                onToggleBucketMenu = {
+                    if (!bucketMenuExpanded) {
+                        pageViewState.onBucketMenuOpen()
+                    }
+                    bucketMenuExpanded = !bucketMenuExpanded
+                }
             )
         },
         bottomBar = {
@@ -107,6 +115,22 @@ internal fun MatissePage(
                     includesVideo = pageViewState.matisse.mediaType.includesVideo
                 )
             }
+            MatisseBucketPanel(
+                modifier = Modifier
+                    .fillMaxSize(),
+                expanded = bucketMenuExpanded,
+                selectedBucketId = pageViewState.selectedBucket.bucketId,
+                mediaBuckets = pageViewState.mediaBuckets,
+                isMediaBucketsLoading = pageViewState.isMediaBucketsLoading,
+                imageEngine = pageViewState.matisse.imageEngine,
+                onBucketClick = { bucketId ->
+                    bucketMenuExpanded = false
+                    pageViewState.onBucketClick(bucketId)
+                },
+                onDismissRequest = {
+                    bucketMenuExpanded = false
+                }
+            )
         }
     }
 }
