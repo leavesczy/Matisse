@@ -1,7 +1,9 @@
 package github.leavesczy.matisse.internal.ui
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +86,10 @@ private fun MatisseTopBarContent(
 ) {
     val arrowRotation by animateFloatAsState(
         targetValue = if (bucketMenuExpanded) 180f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = 900f
+        ),
         label = "BucketArrowRotation"
     )
     Row(

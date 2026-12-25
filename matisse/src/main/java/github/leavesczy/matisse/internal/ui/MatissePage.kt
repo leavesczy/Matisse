@@ -10,12 +10,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -68,56 +76,52 @@ internal fun MatissePage(
     var bucketMenuExpanded by remember {
         mutableStateOf(value = false)
     }
-    Scaffold(
+    Column(
         modifier = Modifier
-            .fillMaxSize(),
-        containerColor = colorResource(id = R.color.matisse_main_page_background_color),
-        topBar = {
-            MatisseTopBar(
-                modifier = Modifier,
-                selectedBucketId = pageViewState.selectedBucket.bucketId,
-                selectedBucketName = pageViewState.selectedBucket.bucketName,
-                bucketMenuExpanded = bucketMenuExpanded,
-                onToggleBucketMenu = {
-                    if (!bucketMenuExpanded) {
-                        pageViewState.onBucketMenuOpen()
-                    }
-                    bucketMenuExpanded = !bucketMenuExpanded
+            .fillMaxSize()
+    ) {
+        MatisseTopBar(
+            modifier = Modifier,
+            selectedBucketId = pageViewState.selectedBucket.bucketId,
+            selectedBucketName = pageViewState.selectedBucket.bucketName,
+            bucketMenuExpanded = bucketMenuExpanded,
+            onToggleBucketMenu = {
+                if (!bucketMenuExpanded) {
+                    pageViewState.onBucketMenuOpen()
                 }
-            )
-        },
-        bottomBar = {
-            if (!pageViewState.matisse.returnOnTap) {
-                MatisseBottomBar(
-                    modifier = Modifier,
-                    bottomBarViewState = bottomBarViewState,
-                    onConfirmClick = onConfirmClick
-                )
+                bucketMenuExpanded = !bucketMenuExpanded
             }
-        }
-    ) { innerPadding ->
+        )
         Box(
             modifier = Modifier
-                .padding(paddingValues = innerPadding)
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(weight = 1f)
         ) {
-            val showMediaGrid = pageViewState.placeholderState is MatissePlaceholderState.Granted ||
-                    pageViewState.selectedBucket.supportsCapture
-            if (showMediaGrid) {
-                MediaGrid(
+            Scaffold(
+                modifier = Modifier
+                    .fillMaxSize(),
+                containerColor = colorResource(id = R.color.matisse_main_page_background_color),
+                contentWindowInsets = WindowInsets(),
+                bottomBar = {
+                    if (pageViewState.matisse.returnOnTap) {
+                        NavigationBarSpacer()
+                    } else {
+                        MatisseBottomBar(
+                            modifier = Modifier,
+                            bottomBarViewState = bottomBarViewState,
+                            onConfirmClick = onConfirmClick
+                        )
+                    }
+                }
+            ) { innerPadding ->
+                MatissePageContent(
                     modifier = Modifier
+                        .padding(paddingValues = innerPadding)
                         .fillMaxSize(),
                     pageViewState = pageViewState,
                     galleryItems = galleryItems,
                     onCaptureClick = onCaptureClick,
                     onReturnOnTapMediaClick = onReturnOnTapMediaClick
-                )
-            } else if (pageViewState.placeholderState is MatissePlaceholderState.NoPermission) {
-                MatisseNoPermissionPlaceholder(
-                    modifier = Modifier
-                        .align(alignment = Alignment.Center),
-                    includesImage = pageViewState.matisse.mediaType.includesImage,
-                    includesVideo = pageViewState.matisse.mediaType.includesVideo
                 )
             }
             MatisseBucketPanel(
@@ -138,6 +142,53 @@ internal fun MatissePage(
             )
         }
     }
+}
+
+@Composable
+private fun MatissePageContent(
+    modifier: Modifier,
+    pageViewState: MatissePageViewState,
+    galleryItems: MatisseGalleryItems,
+    onCaptureClick: () -> Unit,
+    onReturnOnTapMediaClick: (mediaResource: MediaResource) -> Unit
+) {
+    Box(
+        modifier = modifier
+            .windowInsetsPadding(
+                insets = WindowInsets.safeDrawing.only(sides = WindowInsetsSides.Horizontal)
+            )
+    ) {
+        val showMediaGrid =
+            pageViewState.placeholderState is MatissePlaceholderState.Granted ||
+                    pageViewState.selectedBucket.supportsCapture
+        if (showMediaGrid) {
+            MediaGrid(
+                modifier = Modifier
+                    .fillMaxSize(),
+                pageViewState = pageViewState,
+                galleryItems = galleryItems,
+                onCaptureClick = onCaptureClick,
+                onReturnOnTapMediaClick = onReturnOnTapMediaClick
+            )
+        } else if (pageViewState.placeholderState is MatissePlaceholderState.NoPermission) {
+            MatisseNoPermissionPlaceholder(
+                modifier = Modifier
+                    .align(alignment = Alignment.Center),
+                includesImage = pageViewState.matisse.mediaType.includesImage,
+                includesVideo = pageViewState.matisse.mediaType.includesVideo
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavigationBarSpacer() {
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color = colorResource(id = R.color.matisse_navigation_bar_background_color))
+            .navigationBarsPadding()
+    )
 }
 
 @Composable

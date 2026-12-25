@@ -82,7 +82,6 @@ internal class MatisseActivity : BaseMatisseCaptureActivity() {
             }
             MatisseTheme {
                 val pageViewState = matisseViewModel.pageViewState
-                // 列表页与预览页共用同一个 LazyPagingItems，任一侧触发的分页加载两边同时可见
                 val pagingItems = matisseViewModel.mediaPagingDataFlow.collectAsLazyPagingItems()
                 val galleryItems = rememberMatisseGalleryItems(
                     capturedMediaItems = pageViewState.visibleCapturedMediaItems,

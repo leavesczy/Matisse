@@ -11,12 +11,12 @@
         <!-- configChanges 列出的变化由 Compose 重组适配，不重建 Activity，以免中断分页与拍照收尾 -->
         <activity
             android:name=".internal.MatisseActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
             android:exported="false"
             android:theme="@style/Theme.Matisse" />
         <activity
             android:name=".internal.MatisseCaptureActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Matisse.Capture" />

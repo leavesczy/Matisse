@@ -188,7 +188,6 @@ internal object MediaProvider {
         }
     }
 
-    /** 按 `BUCKET_ID` 聚合各相册数量与「全部」总数；失败或拿不到计数列时返回 null。 */
     private fun queryGroupedBucketSummaries(
         context: Context,
         mediaType: MediaType
@@ -257,7 +256,6 @@ internal object MediaProvider {
         )
     }
 
-    /** 每个相册按 recency 取 1 条封面，与该相册网格第一项一致。 */
     private suspend fun loadBucketCovers(
         context: Context,
         mediaType: MediaType,
@@ -290,7 +288,6 @@ internal object MediaProvider {
         }
     }
 
-    /** 全表按 recency 扫描：首次遇到某相册的行作为其封面。 */
     private fun queryBucketsByFullScan(
         context: Context,
         mediaType: MediaType
@@ -426,7 +423,7 @@ internal object MediaProvider {
                     try {
                         val id = cursor.getLong(idIndex)
                         val uri = ContentUris.withAppendedId(contentUri, id)
-                        // 与 mediaRecencySortExpression 一致：NULL 视为 0，取两者中较大者；getLong 对 NULL 返回 0
+                        // 与 MediaProviderSql.mediaRecencySortExpression 一致：NULL 视为 0，取两者中较大者；getLong 对 NULL 返回 0
                         val recency = maxOf(
                             a = cursor.getLong(dateAddedIndex),
                             b = cursor.getLong(dateModifiedIndex)

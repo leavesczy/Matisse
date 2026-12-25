@@ -17,7 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -76,14 +76,12 @@ import github.leavesczy.matisse.R
 import github.leavesczy.matisse.internal.logic.formatMediaDuration
 import kotlinx.coroutines.delay
 
-private const val CONTROLS_AUTO_HIDE_MILLIS = 2000L
+private const val CONTROLS_AUTO_HIDE_MILLIS = 2500L
 
 /**
  * 使用 TextureView 而非 SurfaceView，使画面能跟随 Pager 翻页时的 graphicsLayer 缩放与透明度变化。
- * 轻触画面切换控制栏显隐，播放中无操作 2 秒后自动隐藏；支持播放/暂停与进度条拖动；
- * 播放完成或出错时回调 [onPlaybackEnded]，由调用方恢复为封面状态。
- * 宿主进入 onStop（界面不可见）时暂停正在播放的视频，回到 onStart 后自动继续；
- * 分屏等仍可见但失去焦点的场景不暂停。播放前申请音频焦点，失去焦点时暂停。
+ * 宿主进入 onStop（界面不可见）时暂停并在 onStart 恢复；分屏等仍可见但失去焦点的场景不暂停。
+ * 播放前申请音频焦点，失去焦点时暂停；播放完成或出错时回调 [onPlaybackEnded]。
  */
 @Composable
 internal fun MatisseVideoPlayer(
@@ -347,7 +345,7 @@ private fun VideoPlayerProgressBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height = 38.dp)
+                .height(height = 42.dp)
                 .clip(shape = CircleShape)
                 .background(color = controlsBackgroundColor)
                 .border(
@@ -355,8 +353,20 @@ private fun VideoPlayerProgressBar(
                     color = controlsBorderColor,
                     shape = CircleShape
                 )
-                .clickableNoRipple {
-                    // 拦截胶囊内部空白区域点击，避免误触隐藏控制栏
+                .pointerInput(key1 = Unit) {
+                    // 拦截胶囊内时间文字与边距区域的点击和水平拖动，避免误触隐藏控制栏或触发 Pager 翻页
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = true)
+                        down.consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            change.consume()
+                            if (!change.pressed) {
+                                break
+                            }
+                        }
+                    }
                 }
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -484,13 +494,22 @@ private fun VideoSeekBar(
                     return (fraction * durationMillis).toLong()
                 }
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // 在 Initial 阶段优先消费按下与拖动，避免外层 HorizontalPager 在 Main 阶段抢占水平滑动
+                    val down = awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = PointerEventPass.Initial
+                    )
                     down.consume()
                     currentOnDragStateChange(true)
                     currentOnSeekChange(positionForX(x = down.position.x))
                     try {
-                        drag(pointerId = down.id) { change ->
+                        while (true) {
+                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             change.consume()
+                            if (!change.pressed) {
+                                break
+                            }
                             currentOnSeekChange(positionForX(x = change.position.x))
                         }
                     } finally {

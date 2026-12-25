@@ -28,9 +28,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/**
- * 列表页与预览页共用 [mediaPagingDataFlow]，预览不持有独立数据源。
- */
 internal class MatisseViewModel(
     application: Application,
     private val matisse: Matisse

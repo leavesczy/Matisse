@@ -189,7 +189,7 @@ private fun PreviewMediaPage(
     imageEngine: ImageEngine,
     mediaResource: MediaResource
 ) {
-    // HorizontalPager 按 key 复用页面组合；pageIndex 变化时必须重置，避免沿用旧下标的缩放与播放态
+    // HorizontalPager 按 key 复用页面组合；pageIndex 变化时必须重置，避免沿用旧下标的播放态
     var isVideoPlaying by remember(key1 = pageIndex) {
         mutableStateOf(value = false)
     }
