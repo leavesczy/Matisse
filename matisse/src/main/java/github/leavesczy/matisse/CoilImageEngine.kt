@@ -135,6 +135,14 @@ class CoilImageEngine : ImageEngine {
         }
     }
 
+    override fun equals(other: Any?): Boolean {
+        return this === other || other?.javaClass == javaClass
+    }
+
+    override fun hashCode(): Int {
+        return javaClass.hashCode()
+    }
+
 }
 
 @Composable
@@ -282,7 +290,7 @@ private class CoilMediaStoreThumbnailFetcher(
                 fetchSystemThumbnail()?.let { return it }
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             }
         }
         return fetchOriginal()
@@ -294,18 +302,20 @@ private class CoilMediaStoreThumbnailFetcher(
             thumbnailUri = data.thumbnailUri
         )
         val fileDescriptor = thumbnail.fileDescriptor
-        val imageSource = ImageSource(
-            source = fileDescriptor.createInputStream().source().buffer(),
-            fileSystem = options.fileSystem,
-            metadata = ContentMetadata(
-                uri = data.thumbnailUri.toCoilUri(),
-                assetFileDescriptor = fileDescriptor
-            )
-        )
+        var imageSource: ImageSource? = null
         try {
+            val source = ImageSource(
+                source = fileDescriptor.createInputStream().source().buffer(),
+                fileSystem = options.fileSystem,
+                metadata = ContentMetadata(
+                    uri = data.thumbnailUri.toCoilUri(),
+                    assetFileDescriptor = fileDescriptor
+                )
+            )
+            imageSource = source
             val decoded = decodeImage(
                 fetchResult = SourceFetchResult(
-                    source = imageSource,
+                    source = source,
                     mimeType = "image/jpeg",
                     dataSource = DataSource.DISK
                 ),
@@ -323,10 +333,13 @@ private class CoilMediaStoreThumbnailFetcher(
                 rotationDegrees = thumbnail.rotationDegrees
             )
         } finally {
-            imageSource.close()
+            try {
+                imageSource?.close()
+            } catch (_: Exception) {
+            }
             try {
                 fileDescriptor.close()
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             }
         }
     }
@@ -361,18 +374,25 @@ private class CoilMediaStoreThumbnailFetcher(
         decodeOptions: Options,
         mediaResource: MediaResource
     ): ImageFetchResult {
-        if (mediaResource.isVideo) {
-            val decodeResult = VideoFrameDecoder(
-                source = fetchResult.source,
-                options = decodeOptions
-            ).decode()
-            return ImageFetchResult(
-                image = decodeResult.image,
-                isSampled = decodeResult.isSampled,
-                dataSource = fetchResult.dataSource
-            )
+        try {
+            if (mediaResource.isVideo) {
+                val decodeResult = VideoFrameDecoder(
+                    source = fetchResult.source,
+                    options = decodeOptions
+                ).decode()
+                return ImageFetchResult(
+                    image = decodeResult.image,
+                    isSampled = decodeResult.isSampled,
+                    dataSource = fetchResult.dataSource
+                )
+            }
+            return decodeImage(fetchResult = fetchResult, decodeOptions = decodeOptions)
+        } finally {
+            try {
+                fetchResult.source.close()
+            } catch (_: Exception) {
+            }
         }
-        return decodeImage(fetchResult = fetchResult, decodeOptions = decodeOptions)
     }
 
     private suspend fun decodeImage(

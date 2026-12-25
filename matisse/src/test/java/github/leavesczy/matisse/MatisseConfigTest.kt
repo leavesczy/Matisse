@@ -2,6 +2,7 @@ package github.leavesczy.matisse
 
 import androidx.compose.runtime.Composable
 import kotlinx.parcelize.Parcelize
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -94,6 +95,35 @@ class MatisseConfigTest {
         val mixedMime = MediaType.MimeTypes(mimeTypes = setOf("image/gif", "video/mp4"))
         assertTrue(mixedMime.includesImage)
         assertTrue(mixedMime.includesVideo)
+    }
+
+    @Test
+    fun statelessImplementations_supportStructuralEquality() {
+        assertEquals(CoilImageEngine(), CoilImageEngine())
+        assertEquals(CoilImageEngine().hashCode(), CoilImageEngine().hashCode())
+
+        assertEquals(GlideImageEngine(), GlideImageEngine())
+        assertEquals(GlideImageEngine().hashCode(), GlideImageEngine().hashCode())
+
+        assertEquals(MediaStoreCaptureStrategy(), MediaStoreCaptureStrategy())
+        assertEquals(MediaStoreCaptureStrategy().hashCode(), MediaStoreCaptureStrategy().hashCode())
+
+        assertEquals(
+            Matisse(
+                maxSelectable = 3,
+                imageEngine = CoilImageEngine(),
+                captureStrategy = MediaStoreCaptureStrategy()
+            ),
+            Matisse(
+                maxSelectable = 3,
+                imageEngine = CoilImageEngine(),
+                captureStrategy = MediaStoreCaptureStrategy()
+            )
+        )
+        assertEquals(
+            MatisseCapture(captureStrategy = MediaStoreCaptureStrategy()),
+            MatisseCapture(captureStrategy = MediaStoreCaptureStrategy())
+        )
     }
 
 }

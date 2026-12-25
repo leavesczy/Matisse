@@ -12,6 +12,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
 import github.leavesczy.matisse.internal.MatisseLog
 import github.leavesczy.matisse.internal.logic.MediaProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -144,8 +145,11 @@ data class FileProviderCaptureStrategy(private val authority: String) : CaptureS
                     authority,
                     imageFile
                 )
-            } catch (throwable: Throwable) {
-                MatisseLog.e(throwable = throwable)
+            } catch (cancellationException: CancellationException) {
+                file?.delete()
+                throw cancellationException
+            } catch (exception: Exception) {
+                MatisseLog.e(throwable = exception)
                 // createCaptureUri 返回 null 时不会调用 deleteCaptureUri，已创建的空文件在此删除
                 file?.delete()
                 null
@@ -256,6 +260,14 @@ class MediaStoreCaptureStrategy : CaptureStrategy {
 
     override suspend fun deleteCaptureUri(context: Context, captureUri: Uri) {
         MediaProvider.deleteMedia(context = context, uri = captureUri)
+    }
+
+    override fun equals(other: Any?): Boolean {
+        return this === other || other?.javaClass == javaClass
+    }
+
+    override fun hashCode(): Int {
+        return javaClass.hashCode()
     }
 
 }

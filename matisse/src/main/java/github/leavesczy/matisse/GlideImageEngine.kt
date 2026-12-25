@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalGlideComposeApi::class)
+
 package github.leavesczy.matisse
 
 import android.content.Context
@@ -29,6 +31,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
 import com.bumptech.glide.Registry
 import com.bumptech.glide.RequestBuilder
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.Options
@@ -142,6 +145,14 @@ class GlideImageEngine : ImageEngine {
                 }
             }
         }
+    }
+
+    override fun equals(other: Any?): Boolean {
+        return this === other || other?.javaClass == javaClass
+    }
+
+    override fun hashCode(): Int {
+        return javaClass.hashCode()
     }
 
 }

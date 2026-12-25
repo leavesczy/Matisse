@@ -20,7 +20,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 /**
- * [CoilImageEngine] 与 [GlideImageEngine] 共用的 MediaStore 系统缩略图能力。
+ * [github.leavesczy.matisse.CoilImageEngine] 与 [github.leavesczy.matisse.GlideImageEngine] 共用的 MediaStore 系统缩略图能力。
  *
  * Android 10 起 MediaProvider 会为图片和视频生成并持久化缓存约 512px 的缩略图，读取它只需一次
  * 跨进程调用和一次小图解码，远比解码原图或抽取视频帧便宜。两个引擎都把它接入各自的加载管线，
@@ -56,7 +56,7 @@ internal object MediaStoreThumbnail {
         }
         val mediaId = try {
             ContentUris.parseId(uri)
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             return null
         }
         if (mediaId < 0L) {
