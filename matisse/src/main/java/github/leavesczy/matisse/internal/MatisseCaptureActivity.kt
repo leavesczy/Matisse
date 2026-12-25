@@ -7,7 +7,7 @@ import github.leavesczy.matisse.CaptureStrategy
 import github.leavesczy.matisse.MatisseCapture
 import github.leavesczy.matisse.MediaResource
 
-internal class MatisseCaptureActivity : BaseCaptureActivity() {
+internal class MatisseCaptureActivity : BaseMatisseCaptureActivity() {
 
     private val matisseCapture by lazy(mode = LazyThreadSafetyMode.NONE) {
         IntentCompat.getParcelableExtra(
@@ -26,7 +26,7 @@ internal class MatisseCaptureActivity : BaseCaptureActivity() {
             finishWithCanceledResult()
             return
         }
-        if (isCaptureSessionIdle) {
+        if (!isFinishing && isCaptureSessionIdle) {
             requestCapture()
         }
     }
@@ -40,6 +40,10 @@ internal class MatisseCaptureActivity : BaseCaptureActivity() {
 
     override fun onCaptureCancelled() {
         finishWithCanceledResult()
+    }
+
+    override fun onCaptureAlreadyDelivered() {
+        finish()
     }
 
     private fun finishWithCanceledResult() {

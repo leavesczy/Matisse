@@ -13,7 +13,7 @@ import github.leavesczy.matisse.MediaResource
 import github.leavesczy.matisse.MediaType
 import github.leavesczy.matisse.internal.MatisseLog
 import github.leavesczy.matisse.internal.logic.MediaProvider.BUCKET_COVER_LOAD_CONCURRENCY
-import github.leavesczy.matisse.internal.logic.MediaProvider.mediaRecencySortOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -36,7 +36,7 @@ internal object MediaProvider {
         val duration: Long = 0L
     )
 
-    /** 媒体在 [mediaRecencySortOrder] 中的排序位置，作为 keyset 分页的游标。 */
+    /** 媒体在 [MediaProviderSql.mediaRecencySortOrder] 中的排序位置，作为 keyset 分页的游标。 */
     data class MediaPageKey(
         val recency: Long,
         val mediaId: Long
@@ -75,8 +75,10 @@ internal object MediaProvider {
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                 }
                 context.contentResolver.insert(imageCollection, contentValues)
-            } catch (throwable: Throwable) {
-                MatisseLog.e(throwable = throwable)
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
+                MatisseLog.e(throwable = exception)
                 null
             }
         }
@@ -86,14 +88,16 @@ internal object MediaProvider {
         withContext(context = Dispatchers.IO) {
             try {
                 context.contentResolver.delete(uri, null, null)
-            } catch (throwable: Throwable) {
-                MatisseLog.e(throwable = throwable)
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
+                MatisseLog.e(throwable = exception)
             }
         }
     }
 
     /**
-     * 按 [mediaRecencySortOrder] 查询排在 [after] 之后的至多 [limit] 条媒体，[after] 为 null 时从头开始。
+     * 按 [MediaProviderSql.mediaRecencySortOrder] 查询排在 [after] 之后的至多 [limit] 条媒体，[after] 为 null 时从头开始。
      * 分页游标是上一页最后消费一条的排序位置，不使用偏移量。
      */
     suspend fun loadMediaInfoPage(
@@ -125,9 +129,9 @@ internal object MediaProvider {
         limit: Int,
         after: MediaPageKey? = null
     ): List<MediaInfo> {
-        val mediaSelection = generateSqlSelection(mediaType = mediaType)
+        val mediaSelection = MediaProviderSql.generateSqlSelection(mediaType = mediaType)
         val selectionParts = mutableListOf(
-            withMediaStoreStateSelection(selection = mediaSelection.selection)
+            MediaProviderSql.withMediaStoreStateSelection(selection = mediaSelection.selection)
         )
         val selectionArgs = mutableListOf<String>().apply {
             addAll(elements = mediaSelection.selectionArgs)
@@ -138,7 +142,7 @@ internal object MediaProvider {
         }
         if (after != null) {
             // 排序表达式没有列亲和性，以字符串参数绑定时会按 TEXT 比较，因此直接内联数值
-            val recency = mediaRecencySortExpression()
+            val recency = MediaProviderSql.mediaRecencySortExpression()
             val idColumn = MediaStore.MediaColumns._ID
             selectionParts.add(
                 element = "$recency < ${after.recency} OR ($recency = ${after.recency} AND $idColumn < ${after.mediaId})"
@@ -201,12 +205,12 @@ internal object MediaProvider {
         val summaries = ArrayList<BucketSummary>()
         var totalItemCount = 0
         try {
-            val mediaSelection = generateSqlSelection(mediaType = mediaType)
+            val mediaSelection = MediaProviderSql.generateSqlSelection(mediaType = mediaType)
             val cursor = queryMediaCursor(
                 contentResolver = context.contentResolver,
                 contentUri = contentUri,
                 projection = projection,
-                selection = withMediaStoreStateSelection(selection = mediaSelection.selection),
+                selection = MediaProviderSql.withMediaStoreStateSelection(selection = mediaSelection.selection),
                 selectionArgs = mediaSelection.selectionArgs.takeIf { it.isNotEmpty() },
                 limit = null,
                 groupBy = bucketIdColumn,
@@ -305,12 +309,12 @@ internal object MediaProvider {
         val aggregates = linkedMapOf<String, MutableBucketAggregate>()
         var totalItemCount = 0
         try {
-            val mediaSelection = generateSqlSelection(mediaType = mediaType)
+            val mediaSelection = MediaProviderSql.generateSqlSelection(mediaType = mediaType)
             val cursor = queryMediaCursor(
                 contentResolver = context.contentResolver,
                 contentUri = contentUri,
                 projection = projection,
-                selection = withMediaStoreStateSelection(selection = mediaSelection.selection),
+                selection = MediaProviderSql.withMediaStoreStateSelection(selection = mediaSelection.selection),
                 selectionArgs = mediaSelection.selectionArgs.takeIf { it.isNotEmpty() },
                 limit = null
             ) ?: return MediaBuckets(totalItemCount = 0, buckets = emptyList())
@@ -350,15 +354,17 @@ internal object MediaProvider {
         }
         return MediaBuckets(
             totalItemCount = totalItemCount,
-            buckets = aggregates.values.map { aggregate ->
-                MediaBucketAggregate(
-                    bucketId = aggregate.bucketId,
-                    bucketName = aggregate.bucketName,
-                    itemCount = aggregate.itemCount,
-                    coverUri = aggregate.coverUri,
-                    coverMimeType = aggregate.coverMimeType
-                )
-            }
+            buckets = aggregates.values
+                .map { aggregate ->
+                    MediaBucketAggregate(
+                        bucketId = aggregate.bucketId,
+                        bucketName = aggregate.bucketName,
+                        itemCount = aggregate.itemCount,
+                        coverUri = aggregate.coverUri,
+                        coverMimeType = aggregate.coverMimeType
+                    )
+                }
+                .sortedBy { it.bucketName }
         )
     }
 
@@ -459,7 +465,7 @@ internal object MediaProvider {
         selectionArgs: Array<String>?,
         limit: Int?,
         groupBy: String? = null,
-        sortOrder: String = mediaRecencySortOrder()
+        sortOrder: String = MediaProviderSql.mediaRecencySortOrder()
     ): Cursor? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val queryArgs = Bundle().apply {
@@ -497,33 +503,18 @@ internal object MediaProvider {
         }
     }
 
-    /**
-     * 取 DATE_ADDED 与 DATE_MODIFIED 中较新者作为排序时间（NULL 视为 0），其次按 `_ID` 降序。
-     * 排序值不能为 NULL，否则 keyset 比较条件恒不成立，这些条目不会出现在后续页。
-     */
-    private fun mediaRecencySortExpression(): String {
-        val dateAdded = "IFNULL(${MediaStore.MediaColumns.DATE_ADDED}, 0)"
-        val dateModified = "IFNULL(${MediaStore.MediaColumns.DATE_MODIFIED}, 0)"
-        return "(CASE WHEN $dateAdded > $dateModified THEN $dateAdded ELSE $dateModified END)"
-    }
-
-    private fun mediaRecencySortOrder(): String {
-        val idColumn = MediaStore.MediaColumns._ID
-        return "${mediaRecencySortExpression()} DESC, $idColumn DESC"
-    }
-
     suspend fun loadMediaInfo(context: Context, uri: Uri): MediaInfo? {
         return withContext(context = Dispatchers.IO) {
             val id = try {
                 ContentUris.parseId(uri)
-            } catch (throwable: Throwable) {
-                MatisseLog.e(throwable = throwable)
+            } catch (exception: Exception) {
+                MatisseLog.e(throwable = exception)
                 return@withContext null
             }
             if (id < 0L) {
                 return@withContext null
             }
-            val selection = withMediaStoreStateSelection(
+            val selection = MediaProviderSql.withMediaStoreStateSelection(
                 selection = MediaStore.MediaColumns._ID + " = " + id
             )
             val matchedMediaInfoList = queryMediaInfoList(
@@ -549,82 +540,14 @@ internal object MediaProvider {
                 context.contentResolver.openFileDescriptor(uri, "r")?.use {
                     it.statSize > 0L
                 } ?: false
-            } catch (throwable: Throwable) {
-                MatisseLog.e(throwable = throwable)
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
+                MatisseLog.e(throwable = exception)
                 false
             }
         }
     }
-
-    private fun withMediaStoreStateSelection(selection: String): String {
-        val stateSelection = mediaStoreStateSelection()
-        return if (stateSelection.isBlank()) {
-            selection
-        } else {
-            "($selection) AND ($stateSelection)"
-        }
-    }
-
-    /** Android 10+ 排除 pending，Android 11+ 同时排除已进入回收站的条目。 */
-    private fun mediaStoreStateSelection(): String {
-        return buildString {
-            if (isAtLeastQ) {
-                val isPendingColumn = MediaStore.MediaColumns.IS_PENDING
-                append("($isPendingColumn IS NULL OR $isPendingColumn = 0)")
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                if (isNotEmpty()) {
-                    append(" AND ")
-                }
-                val isTrashedColumn = MediaStore.MediaColumns.IS_TRASHED
-                append("($isTrashedColumn IS NULL OR $isTrashedColumn = 0)")
-            }
-        }
-    }
-
-    private fun generateSqlSelection(mediaType: MediaType): MediaSqlSelection {
-        val mediaTypeColumn = MediaStore.Files.FileColumns.MEDIA_TYPE
-        val mediaTypeImageColumn = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
-        val mediaTypeVideoColumn = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
-        val mimeTypeColumn = MediaStore.Files.FileColumns.MIME_TYPE
-        val queryImageSelection =
-            "$mediaTypeColumn = $mediaTypeImageColumn and $mimeTypeColumn like 'image/%'"
-        val queryVideoSelection =
-            "$mediaTypeColumn = $mediaTypeVideoColumn and $mimeTypeColumn like 'video/%'"
-        return when (mediaType) {
-            MediaType.ImageOnly -> {
-                MediaSqlSelection(selection = queryImageSelection)
-            }
-
-            MediaType.VideoOnly -> {
-                MediaSqlSelection(selection = queryVideoSelection)
-            }
-
-            MediaType.ImageAndVideo -> {
-                MediaSqlSelection(
-                    selection = buildString {
-                        append(queryImageSelection)
-                        append(" or ")
-                        append(queryVideoSelection)
-                    }
-                )
-            }
-
-            is MediaType.MimeTypes -> {
-                val mimeTypes = mediaType.mimeTypes.toList()
-                val placeholders = mimeTypes.joinToString(separator = ",") { "?" }
-                MediaSqlSelection(
-                    selection = "$mimeTypeColumn in ($placeholders)",
-                    selectionArgs = mimeTypes.toTypedArray()
-                )
-            }
-        }
-    }
-
-    private class MediaSqlSelection(
-        val selection: String,
-        val selectionArgs: Array<String> = emptyArray()
-    )
 
     private class BucketSummary(
         val bucketId: String,

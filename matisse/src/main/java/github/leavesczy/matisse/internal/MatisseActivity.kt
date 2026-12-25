@@ -31,7 +31,7 @@ import github.leavesczy.matisse.internal.ui.MatisseTheme
 import github.leavesczy.matisse.internal.ui.rememberMatisseGalleryItems
 import kotlinx.coroutines.flow.collectLatest
 
-internal class MatisseActivity : BaseCaptureActivity() {
+internal class MatisseActivity : BaseMatisseCaptureActivity() {
 
     private val matisse by lazy(mode = LazyThreadSafetyMode.NONE) {
         IntentCompat.getParcelableExtra(
@@ -110,9 +110,10 @@ internal class MatisseActivity : BaseCaptureActivity() {
     override fun onStart() {
         super.onStart()
         if (matisse != null && matisseViewModel.isReadMediaPermissionInitialized) {
-            // 从系统设置页改完权限返回时，同步刷新权限态与媒体列表
+            // 从系统设置页改完权限（含部分授权下调整可见媒体范围）返回时，同步刷新权限态与媒体列表
             matisseViewModel.onReadMediaPermissionResult(
-                accessState = currentReadMediaAccessState()
+                accessState = currentReadMediaAccessState(),
+                refreshIfPartial = isCaptureSessionIdle
             )
         }
     }

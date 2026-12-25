@@ -163,8 +163,16 @@ internal class MatisseViewModel(
         return selectedMediaById.values.toList()
     }
 
-    fun onReadMediaPermissionResult(accessState: ReadMediaAccessState) {
+    fun onReadMediaPermissionResult(
+        accessState: ReadMediaAccessState,
+        refreshIfPartial: Boolean = false
+    ) {
         if (readMediaAccessStateFlow.value == accessState) {
+            if (refreshIfPartial && accessState == ReadMediaAccessState.Partial) {
+                cancelMediaBucketsLoad()
+                mediaBucketsLoaded = false
+                mediaReloadGenerationFlow.value += 1
+            }
             return
         }
         cancelMediaBucketsLoad()
@@ -250,7 +258,7 @@ internal class MatisseViewModel(
                 if (mediaId >= 0L) {
                     return mediaId
                 }
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             }
         }
         return nextSyntheticCapturedMediaId--
@@ -282,19 +290,24 @@ internal class MatisseViewModel(
                 )
                 ensureActive()
                 val bucketAggregates = mediaBucketsResult.buckets
-                // 「全部」封面取全库 recency 第一项，与「全部」网格中 MediaStore 首项一致；
+                // 「全部」封面优先使用当前展示在最前的拍照项，其次取全库 recency 第一项，与「全部」网格首项一致；
                 // 查询失败时列表仍展示，封面为空
-                val newestMedia = try {
+                val allBucketCoverMedia = capturedMediaItems.firstOrNull()?.mediaResource ?: try {
                     MediaProvider.loadMediaInfoPage(
                         context = context,
                         mediaType = mediaType,
                         bucketId = null,
                         limit = 1
-                    ).firstOrNull()
+                    ).firstOrNull()?.let { mediaInfo ->
+                        MediaResource(
+                            uri = mediaInfo.uri,
+                            mimeType = mediaInfo.mimeType
+                        )
+                    }
                 } catch (throwable: CancellationException) {
                     throw throwable
-                } catch (throwable: Throwable) {
-                    MatisseLog.e(throwable = throwable)
+                } catch (exception: Exception) {
+                    MatisseLog.e(throwable = exception)
                     null
                 }
                 ensureActive()
@@ -308,12 +321,7 @@ internal class MatisseViewModel(
                             bucketId = defaultBucket.bucketId,
                             bucketName = defaultBucket.bucketName,
                             itemCount = totalItemCount,
-                            coverMedia = newestMedia?.let { mediaInfo ->
-                                MediaResource(
-                                    uri = mediaInfo.uri,
-                                    mimeType = mediaInfo.mimeType
-                                )
-                            }
+                            coverMedia = allBucketCoverMedia
                         )
                     )
                     addAll(
@@ -338,8 +346,8 @@ internal class MatisseViewModel(
                 }
             } catch (throwable: CancellationException) {
                 throw throwable
-            } catch (throwable: Throwable) {
-                MatisseLog.e(throwable = throwable)
+            } catch (exception: Exception) {
+                MatisseLog.e(throwable = exception)
                 pageViewState = pageViewState.copy(isMediaBucketsLoading = false)
             }
         }
