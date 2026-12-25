@@ -95,7 +95,7 @@ fun MainPage(
                 verticalArrangement = Arrangement.Center
             ) {
                 for (gridColumns in 2..5) {
-                    RadioButton(
+                    SampleRadioButton(
                         label = gridColumns.toString(),
                         selected = pageViewState.gridColumns == gridColumns,
                         onClick = {
@@ -112,7 +112,7 @@ fun MainPage(
                 verticalArrangement = Arrangement.Center
             ) {
                 for (maxSelectable in 1..4) {
-                    RadioButton(
+                    SampleRadioButton(
                         label = maxSelectable.toString(),
                         selected = pageViewState.maxSelectable == maxSelectable,
                         onClick = {
@@ -145,7 +145,7 @@ fun MainPage(
                     .fillMaxWidth()
             ) {
                 for (engine in SampleImageEngine.entries) {
-                    RadioButton(
+                    SampleRadioButton(
                         label = engine.name,
                         selected = pageViewState.imageEngine == engine,
                         onClick = {
@@ -179,7 +179,7 @@ fun MainPage(
                 verticalArrangement = Arrangement.Center
             ) {
                 for (strategy in SampleCaptureStrategy.entries) {
-                    RadioButton(
+                    SampleRadioButton(
                         label = strategy.name,
                         selected = pageViewState.captureStrategy == strategy,
                         onClick = {
@@ -197,28 +197,28 @@ fun MainPage(
                     alignment = Alignment.Top
                 )
             ) {
-                Button(
+                SampleButton(
                     text = "图片 + 视频",
                     onClick = onPickImageAndVideo
                 )
-                Button(
+                SampleButton(
                     text = "图片",
                     onClick = onPickImageOnly
                 )
-                Button(
+                SampleButton(
                     text = "视频",
                     onClick = onPickVideoOnly
                 )
-                Button(
+                SampleButton(
                     text = "gif + mp4",
                     onClick = onPickGifAndMp4
                 )
-                Button(
+                SampleButton(
                     text = "直接拍照",
                     enabled = pageViewState.captureStrategy != SampleCaptureStrategy.Disabled,
                     onClick = onCaptureClick
                 )
-                Button(
+                SampleButton(
                     text = if (pageViewState.isInsertingPagingTestImages) {
                         "正在插入测试图片..."
                     } else {
@@ -228,7 +228,7 @@ fun MainPage(
                             !pageViewState.isInsertingImageEngineTestImages,
                     onClick = onInsertPagingTestImages
                 )
-                Button(
+                SampleButton(
                     text = if (pageViewState.isInsertingImageEngineTestImages) {
                         "正在插入多尺寸图片..."
                     } else {
@@ -238,7 +238,7 @@ fun MainPage(
                             !pageViewState.isInsertingPagingTestImages,
                     onClick = onInsertImageEngineTestImages
                 )
-                Button(
+                SampleButton(
                     text = "切换主题",
                     onClick = pageViewState.onToggleTheme
                 )
@@ -261,7 +261,7 @@ private fun OptionDivider() {
 }
 
 @Composable
-private fun Button(
+private fun SampleButton(
     text: String,
     enabled: Boolean = true,
     onClick: () -> Unit
@@ -290,7 +290,7 @@ private fun Title(text: String) {
 }
 
 @Composable
-private fun RadioButton(
+private fun SampleRadioButton(
     label: String,
     selected: Boolean,
     onClick: () -> Unit

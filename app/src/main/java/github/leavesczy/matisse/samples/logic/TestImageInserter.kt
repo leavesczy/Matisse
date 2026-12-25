@@ -9,6 +9,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -112,47 +113,16 @@ internal class TestImageInserter(private val contentResolver: ContentResolver) {
                     random = random,
                     index = index
                 )
-                val displayName = "matisse_paging_test_${System.currentTimeMillis()}_$index.jpg"
-                val contentValues = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    put(MediaStore.Images.Media.DATE_ADDED, nowSeconds - index)
-                    put(MediaStore.Images.Media.DATE_MODIFIED, nowSeconds - index)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(
-                            MediaStore.Images.Media.RELATIVE_PATH,
-                            picturesRelativePath(album = albums.random(random = random))
-                        )
-                        put(MediaStore.Images.Media.IS_PENDING, 1)
-                    }
-                }
-                val imageUri =
-                    contentResolver.insert(imageCollection, contentValues) ?: continue
-                var shouldDeleteImage = true
-                try {
-                    val written = contentResolver.openOutputStream(imageUri)?.use { outputStream ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
-                    } ?: false
-                    val published = if (written && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val pendingValues = ContentValues().apply {
-                            put(MediaStore.Images.Media.IS_PENDING, 0)
-                        }
-                        contentResolver.update(imageUri, pendingValues, null, null) > 0
-                    } else {
-                        written
-                    }
-                    if (published) {
-                        insertedCount += 1
-                        shouldDeleteImage = false
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (exception: Exception) {
-                    exception.printStackTrace()
-                } finally {
-                    if (shouldDeleteImage) {
-                        contentResolver.delete(imageUri, null, null)
-                    }
+                val inserted = insertJpegImage(
+                    imageCollection = imageCollection,
+                    bitmap = bitmap,
+                    displayName = "matisse_paging_test_${System.currentTimeMillis()}_$index.jpg",
+                    dateSeconds = nowSeconds - index,
+                    album = albums.random(random = random),
+                    quality = 80
+                )
+                if (inserted) {
+                    insertedCount += 1
                 }
             }
         } finally {
@@ -170,55 +140,81 @@ internal class TestImageInserter(private val contentResolver: ContentResolver) {
         IMAGE_ENGINE_TEST_SPECS.forEachIndexed { index, spec ->
             currentCoroutineContext().ensureActive()
             var bitmap: Bitmap? = null
-            var imageUri: android.net.Uri? = null
             try {
                 bitmap = createBitmap(width = spec.width, height = spec.height)
                 drawImageEngineTestImage(bitmap = bitmap, spec = spec)
-                val displayName =
-                    "matisse_image_engine_${timestamp}_${index}_${spec.width}x${spec.height}.jpg"
-                val contentValues = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    put(MediaStore.Images.Media.DATE_ADDED, timestamp / 1000L + index)
-                    put(MediaStore.Images.Media.DATE_MODIFIED, timestamp / 1000L + index)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(
-                            MediaStore.Images.Media.RELATIVE_PATH,
-                            picturesRelativePath(album = albums.random(random = random))
-                        )
-                        put(MediaStore.Images.Media.IS_PENDING, 1)
-                    }
-                }
-                imageUri = contentResolver.insert(imageCollection, contentValues)
-                if (imageUri != null) {
-                    val written = contentResolver.openOutputStream(imageUri)?.use { outputStream ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 88, outputStream)
-                    } ?: false
-                    val published = if (written && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val pendingValues = ContentValues().apply {
-                            put(MediaStore.Images.Media.IS_PENDING, 0)
-                        }
-                        contentResolver.update(imageUri, pendingValues, null, null) > 0
-                    } else {
-                        written
-                    }
-                    if (published) {
-                        insertedCount += 1
-                        imageUri = null
-                    }
+                val inserted = insertJpegImage(
+                    imageCollection = imageCollection,
+                    bitmap = bitmap,
+                    displayName = "matisse_image_engine_${timestamp}_${index}_${spec.width}x${spec.height}.jpg",
+                    dateSeconds = timestamp / 1000L + index,
+                    album = albums.random(random = random),
+                    quality = 88
+                )
+                if (inserted) {
+                    insertedCount += 1
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
                 exception.printStackTrace()
             } finally {
-                if (imageUri != null) {
-                    contentResolver.delete(imageUri, null, null)
-                }
                 bitmap?.recycle()
             }
         }
         return insertedCount
+    }
+
+    private fun insertJpegImage(
+        imageCollection: Uri,
+        bitmap: Bitmap,
+        displayName: String,
+        dateSeconds: Long,
+        album: String,
+        quality: Int
+    ): Boolean {
+        val contentValues = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            put(MediaStore.Images.Media.DATE_ADDED, dateSeconds)
+            put(MediaStore.Images.Media.DATE_MODIFIED, dateSeconds)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(
+                    MediaStore.Images.Media.RELATIVE_PATH,
+                    picturesRelativePath(album = album)
+                )
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+        }
+        val imageUri = contentResolver.insert(imageCollection, contentValues) ?: return false
+        var shouldDeleteImage = true
+        try {
+            val written = contentResolver.openOutputStream(imageUri)?.use { outputStream ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
+            } ?: false
+            val published = if (written && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val pendingValues = ContentValues().apply {
+                    put(MediaStore.Images.Media.IS_PENDING, 0)
+                }
+                contentResolver.update(imageUri, pendingValues, null, null) > 0
+            } else {
+                written
+            }
+            if (published) {
+                shouldDeleteImage = false
+                return true
+            }
+            return false
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (exception: Exception) {
+            exception.printStackTrace()
+            return false
+        } finally {
+            if (shouldDeleteImage) {
+                contentResolver.delete(imageUri, null, null)
+            }
+        }
     }
 
     private fun imageCollectionUri() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
