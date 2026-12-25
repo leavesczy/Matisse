@@ -25,7 +25,7 @@ coil = "3.7.0"
 glide = "5.0.10"
 glide-compose = "1.0.0-beta11"
 
-leavesczy-matisse = "3.0.0"
+leavesczy-matisse = "3.1.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-plugin" }
