@@ -41,4 +41,11 @@
     <string name="matisse_empty_permission_media_title">无法访问相册</string>
     <string name="matisse_empty_error_title">加载失败</string>
     <string name="matisse_empty_error_subtitle">相册内容加载失败，请重试</string>
+
+    <!-- 无障碍描述 -->
+    <string name="matisse_content_description_back">返回</string>
+    <string name="matisse_content_description_toggle_buckets">切换相册</string>
+    <string name="matisse_content_description_capture">拍照</string>
+    <string name="matisse_content_description_play_video">播放视频</string>
+    <string name="matisse_content_description_pause_video">暂停视频</string>
 </resources>

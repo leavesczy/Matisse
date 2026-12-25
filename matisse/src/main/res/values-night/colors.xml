@@ -43,11 +43,14 @@
     <color name="matisse_preview_page_bottom_bar_background_color">#E6121A2A</color>
     <color name="matisse_preview_page_confirm_text_color">#FF70B8FF</color>
     <color name="matisse_preview_page_confirm_text_disabled_color">#6670B8FF</color>
-    <color name="matisse_preview_video_controls_scrim_color">#8C000000</color>
-    <color name="matisse_preview_video_time_text_color">#FFFFFFFF</color>
-    <color name="matisse_preview_video_slider_thumb_color">#FFFFFFFF</color>
-    <color name="matisse_preview_video_slider_active_track_color">#FF4AA3FF</color>
-    <color name="matisse_preview_video_slider_inactive_track_color">#4DFFFFFF</color>
+
+    <!-- 视频播放器 -->
+    <color name="matisse_video_player_controls_background_color">#8C000000</color>
+    <color name="matisse_video_player_controls_border_color">#24FFFFFF</color>
+    <color name="matisse_video_player_time_text_color">#FFFFFFFF</color>
+    <color name="matisse_video_player_progress_thumb_color">#FFFFFFFF</color>
+    <color name="matisse_video_player_progress_active_color">#FF4AA3FF</color>
+    <color name="matisse_video_player_progress_inactive_color">#4DFFFFFF</color>
 
     <!-- 勾选框 -->
     <color name="matisse_checkbox_circle_stroke_color">#F7FFFFFF</color>

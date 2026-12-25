@@ -26,12 +26,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import github.leavesczy.matisse.R
-import github.leavesczy.matisse.internal.logic.MatisseMediaSelectState
+import github.leavesczy.matisse.internal.logic.MatisseMediaSelectionState
 
 @Composable
 internal fun MatisseCheckbox(
     modifier: Modifier,
-    selectionState: MatisseMediaSelectState,
+    selectionState: MatisseMediaSelectionState,
     isSelectionLimitReached: () -> Boolean,
     maxSelectable: Int,
     onCheckedChange: () -> Unit

@@ -44,4 +44,11 @@
     <string name="matisse_empty_permission_media_title">Can\'t access photos and videos</string>
     <string name="matisse_empty_error_title">Couldn\'t load</string>
     <string name="matisse_empty_error_subtitle">Couldn\'t load this album. Please try again</string>
+
+    <!-- 无障碍描述 -->
+    <string name="matisse_content_description_back">Back</string>
+    <string name="matisse_content_description_toggle_buckets">Switch album</string>
+    <string name="matisse_content_description_capture">Take photo</string>
+    <string name="matisse_content_description_play_video">Play video</string>
+    <string name="matisse_content_description_pause_video">Pause video</string>
 </resources>

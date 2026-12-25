@@ -4,10 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +41,11 @@ internal fun MatisseBottomBar(
             .background(color = colorResource(id = R.color.matisse_navigation_bar_background_color))
             .navigationBarsPadding()
             .fillMaxWidth()
-            .height(height = 56.dp)
-            .background(color = colorResource(id = R.color.matisse_bottom_bar_background_color)),
+            .background(color = colorResource(id = R.color.matisse_bottom_bar_background_color))
+            .windowInsetsPadding(
+                insets = WindowInsets.displayCutout.only(sides = WindowInsetsSides.Horizontal)
+            )
+            .height(height = 56.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -11,12 +11,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -198,18 +202,6 @@ private fun PreviewMediaPage(
             isVideoPlaying = false
         }
     }
-    val fraction by remember(key1 = pageIndex) {
-        derivedStateOf {
-            val pageOffset =
-                (pagerState.currentPage - pageIndex + pagerState.currentPageOffsetFraction).absoluteValue
-            val progress = 1f - pageOffset.coerceIn(minimumValue = 0f, maximumValue = 1f)
-            lerp(
-                start = 0.80f,
-                stop = 1f,
-                fraction = progress
-            )
-        }
-    }
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -218,6 +210,14 @@ private fun PreviewMediaPage(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
+                    val pageOffset =
+                        (pagerState.currentPage - pageIndex + pagerState.currentPageOffsetFraction).absoluteValue
+                    val progress = 1f - pageOffset.coerceIn(minimumValue = 0f, maximumValue = 1f)
+                    val fraction = lerp(
+                        start = 0.80f,
+                        stop = 1f,
+                        fraction = progress
+                    )
                     scaleX = fraction
                     scaleY = fraction
                     alpha = fraction
@@ -228,7 +228,7 @@ private fun PreviewMediaPage(
             if (mediaResource.isVideo) {
                 // 预览页一开始退出就释放播放器，避免退出动画期间继续出声
                 if (isVideoPlaying && isPreviewVisible) {
-                    MatissePreviewVideoPlayer(
+                    MatisseVideoPlayer(
                         modifier = Modifier
                             .fillMaxSize(),
                         videoUri = mediaResource.uri,
@@ -239,12 +239,13 @@ private fun PreviewMediaPage(
                 } else {
                     MatisseVideoIcon(
                         modifier = Modifier
+                            .size(size = 56.dp)
                             .clip(shape = CircleShape)
                             .clickable {
                                 isVideoPlaying = true
-                            }
-                            .padding(all = 10.dp)
-                            .size(size = 54.dp)
+                            },
+                        borderWidth = 1.dp,
+                        contentDescription = stringResource(id = R.string.matisse_content_description_play_video)
                     )
                 }
             }
@@ -261,19 +262,22 @@ private fun PreviewBottomBar(
     onConfirmClick: (currentItem: MatisseMediaItem?) -> Unit
 ) {
     val source = pageViewState.source
-    val currentResource by remember(key1 = source, key2 = galleryItems, key3 = pagerState) {
+    val currentMediaItem by remember(key1 = source, key2 = galleryItems, key3 = pagerState) {
         derivedStateOf {
             source.peekItem(galleryItems = galleryItems, index = pagerState.currentPage)
         }
     }
-    val mediaItem = currentResource
     Box(
         modifier = modifier
             .background(color = colorResource(id = R.color.matisse_preview_page_bottom_bar_background_color))
             .navigationBarsPadding()
+            .windowInsetsPadding(
+                insets = WindowInsets.displayCutout.only(sides = WindowInsetsSides.Horizontal)
+            )
             .fillMaxWidth()
             .height(height = 56.dp)
     ) {
+        val mediaItem = currentMediaItem
         if (mediaItem != null) {
             val onCheckedChange = remember(
                 key1 = mediaItem.mediaId,

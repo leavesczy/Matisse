@@ -13,7 +13,7 @@ internal data class MatissePageViewState(
     val isMediaBucketsLoading: Boolean,
     val capturedMediaItems: List<MatisseMediaItem>,
     val placeholderState: MatissePlaceholderState,
-    val selectionStateFor: (mediaId: Long) -> MatisseMediaSelectState,
+    val selectionStateFor: (mediaId: Long) -> MatisseMediaSelectionState,
     val isSelectionLimitReached: () -> Boolean,
     val onBucketMenuOpen: () -> Unit,
     val onBucketClick: (bucketId: String) -> Unit,
@@ -66,7 +66,7 @@ internal fun formatMediaDuration(durationMillis: Long): String? {
 }
 
 @Stable
-internal data class MatisseMediaSelectState(
+internal data class MatisseMediaSelectionState(
     val isSelected: Boolean,
     val positionIndex: Int
 ) {
@@ -126,7 +126,7 @@ internal data class MatissePreviewPageViewState(
     val source: MatissePreviewSource,
     /** 每次打开预览递增，用于在退出动画未结束时再次打开也能重置 HorizontalPager。 */
     val previewPagerKey: Long,
-    val selectionStateFor: (mediaId: Long) -> MatisseMediaSelectState,
+    val selectionStateFor: (mediaId: Long) -> MatisseMediaSelectionState,
     val isSelectionLimitReached: () -> Boolean,
     val onToggleMediaSelection: (mediaItem: MatisseMediaItem) -> Unit,
     val onDismissRequest: () -> Unit,

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +40,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,7 +52,7 @@ import github.leavesczy.matisse.MediaResource
 import github.leavesczy.matisse.R
 import github.leavesczy.matisse.internal.logic.MatisseBottomBarViewState
 import github.leavesczy.matisse.internal.logic.MatisseMediaItem
-import github.leavesczy.matisse.internal.logic.MatisseMediaSelectState
+import github.leavesczy.matisse.internal.logic.MatisseMediaSelectionState
 import github.leavesczy.matisse.internal.logic.MatissePageViewState
 import github.leavesczy.matisse.internal.logic.MatissePlaceholderState
 
@@ -98,10 +101,10 @@ internal fun MatissePage(
                 .padding(paddingValues = innerPadding)
                 .fillMaxSize()
         ) {
-            val showMediaList = pageViewState.placeholderState is MatissePlaceholderState.Granted ||
+            val showMediaGrid = pageViewState.placeholderState is MatissePlaceholderState.Granted ||
                     pageViewState.selectedBucket.supportsCapture
-            if (showMediaList) {
-                MediaList(
+            if (showMediaGrid) {
+                MediaGrid(
                     modifier = Modifier
                         .fillMaxSize(),
                     pageViewState = pageViewState,
@@ -138,7 +141,7 @@ internal fun MatissePage(
 }
 
 @Composable
-private fun MediaList(
+private fun MediaGrid(
     modifier: Modifier,
     pageViewState: MatissePageViewState,
     galleryItems: MatisseGalleryItems,
@@ -192,7 +195,7 @@ private fun MediaList(
                 }
             ) { index ->
                 val mediaItem = galleryItems[index] ?: return@items
-                MediaListItem(
+                MediaGridItem(
                     lazyGridItemScope = this,
                     pageViewState = pageViewState,
                     mediaItem = mediaItem,
@@ -254,7 +257,7 @@ private fun MediaList(
 }
 
 @Composable
-private fun MediaListItem(
+private fun MediaGridItem(
     lazyGridItemScope: LazyGridItemScope,
     pageViewState: MatissePageViewState,
     mediaItem: MatisseMediaItem,
@@ -304,7 +307,7 @@ private fun CaptureItem(
                 .fillMaxSize(fraction = 0.5f),
             painter = painterResource(id = R.drawable.ic_matisse_photo_camera),
             tint = colorResource(id = R.color.matisse_capture_icon_color),
-            contentDescription = null
+            contentDescription = stringResource(id = R.string.matisse_content_description_capture)
         )
     }
 }
@@ -314,7 +317,7 @@ private fun MediaItem(
     modifier: Modifier,
     mediaItem: MatisseMediaItem,
     imageEngine: ImageEngine,
-    selectionStateFor: (mediaId: Long) -> MatisseMediaSelectState,
+    selectionStateFor: (mediaId: Long) -> MatisseMediaSelectionState,
     isSelectionLimitReached: () -> Boolean,
     maxSelectable: Int,
     onMediaClick: () -> Unit,
@@ -352,7 +355,7 @@ private fun MediaItem(
 @Composable
 private fun BoxScope.MediaItemSelectionOverlay(
     mediaId: Long,
-    selectionStateFor: (mediaId: Long) -> MatisseMediaSelectState,
+    selectionStateFor: (mediaId: Long) -> MatisseMediaSelectionState,
     isSelectionLimitReached: () -> Boolean,
     maxSelectable: Int,
     onMediaClick: () -> Unit,
@@ -460,19 +463,28 @@ private fun MatisseVideoDurationBadge(
 }
 
 @Composable
-internal fun MatisseVideoIcon(modifier: Modifier) {
+internal fun MatisseVideoIcon(
+    modifier: Modifier,
+    borderWidth: Dp = 0.5.dp,
+    contentDescription: String? = null
+) {
     Box(
         modifier = modifier
             .clip(shape = CircleShape)
-            .background(color = colorResource(id = R.color.matisse_media_video_icon_background_color)),
+            .background(color = colorResource(id = R.color.matisse_media_video_icon_background_color))
+            .border(
+                width = borderWidth,
+                color = colorResource(id = R.color.matisse_video_player_controls_border_color),
+                shape = CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             modifier = Modifier
-                .fillMaxSize(fraction = 0.56f),
+                .fillMaxSize(fraction = 0.58f),
             painter = painterResource(id = R.drawable.ic_matisse_play_arrow),
             tint = colorResource(id = R.color.matisse_media_video_icon_color),
-            contentDescription = null
+            contentDescription = contentDescription
         )
     }
 }

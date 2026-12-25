@@ -2,7 +2,7 @@ package github.leavesczy.matisse
 
 import androidx.compose.ui.unit.Constraints
 import github.leavesczy.matisse.internal.logic.ImageEngineDecode
-import github.leavesczy.matisse.internal.logic.MatisseMediaSelectState
+import github.leavesczy.matisse.internal.logic.MatisseMediaSelectionState
 import github.leavesczy.matisse.internal.logic.MediaStoreThumbnail
 import github.leavesczy.matisse.internal.logic.formatMediaDuration
 import org.junit.Assert.assertEquals
@@ -24,14 +24,14 @@ class MatisseInternalLogicTest {
     }
 
     @Test
-    fun matisseMediaSelectState_formatsOneBasedPosition() {
-        val unselected = MatisseMediaSelectState(isSelected = false, positionIndex = -1)
+    fun matisseMediaSelectionState_formatsOneBasedPosition() {
+        val unselected = MatisseMediaSelectionState(isSelected = false, positionIndex = -1)
         assertNull(unselected.positionFormatted)
 
-        val first = MatisseMediaSelectState(isSelected = true, positionIndex = 0)
+        val first = MatisseMediaSelectionState(isSelected = true, positionIndex = 0)
         assertEquals("1", first.positionFormatted)
 
-        val third = MatisseMediaSelectState(isSelected = true, positionIndex = 2)
+        val third = MatisseMediaSelectionState(isSelected = true, positionIndex = 2)
         assertEquals("3", third.positionFormatted)
     }
 

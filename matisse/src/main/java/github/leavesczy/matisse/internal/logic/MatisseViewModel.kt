@@ -58,9 +58,9 @@ internal class MatisseViewModel(
 
     private val selectedMediaById = LinkedHashMap<Long, MatisseMediaItem>()
 
-    private val selectionUiByMediaId = mutableStateMapOf<Long, MatisseMediaSelectState>()
+    private val selectionUiByMediaId = mutableStateMapOf<Long, MatisseMediaSelectionState>()
 
-    private val unselectedMediaSelectState = MatisseMediaSelectState(
+    private val unselectedMediaSelectState = MatisseMediaSelectionState(
         isSelected = false,
         positionIndex = -1
     )
@@ -151,7 +151,7 @@ internal class MatisseViewModel(
     )
         private set
 
-    private fun selectionStateFor(mediaId: Long): MatisseMediaSelectState {
+    private fun selectionStateFor(mediaId: Long): MatisseMediaSelectionState {
         return selectionUiByMediaId[mediaId] ?: unselectedMediaSelectState
     }
 
@@ -445,7 +445,7 @@ internal class MatisseViewModel(
                 selectionUiByMediaId.remove(key = mediaId)
             }
         selectedMediaById.keys.forEachIndexed { index, mediaId ->
-            val newState = MatisseMediaSelectState(
+            val newState = MatisseMediaSelectionState(
                 isSelected = true,
                 positionIndex = index
             )
